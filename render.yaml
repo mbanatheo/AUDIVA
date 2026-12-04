@@ -17,11 +17,3 @@ services:
           property: connectionString
       - key: SESSION_SECRET
         generateValue: true
-
-databases:
-  - name: AUDIVA-db
-    postgresMajorVersion: "18"
-    region: oregon
-    plan: free
-    databaseName: audiva
-    ipAllowList: []
