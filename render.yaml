@@ -24,5 +24,4 @@ databases:
     region: oregon
     plan: free
     databaseName: audiva
-    diskSizeGB: 1
     ipAllowList: []
