@@ -1,7 +1,8 @@
 # AUDIVA
 
-AUDIVA is a small member portal with account registration, sign-in, and sign-out.
-User records and server-side sessions are stored in PostgreSQL.
+AUDIVA is a marketing homepage and member portal with account registration,
+sign-in, and sign-out. User records and server-side sessions are stored in
+PostgreSQL.
 
 ## Local development
 
@@ -15,6 +16,8 @@ Use Node.js 20 or newer and a PostgreSQL database.
 The app creates the `users` table on startup. Sign up at `/register`; successful
 sign-ins are redirected to `/account`. Passwords are stored as scrypt hashes,
 and sessions use HTTP-only, same-site cookies backed by PostgreSQL.
+The homepage at `/` introduces AUDIVA's services and contact information, with
+a Client Login link to the existing sign-in flow.
 
 ## Render deployment
 

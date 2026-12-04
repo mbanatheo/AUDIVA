@@ -20,22 +20,117 @@ function escapeHtml(value) {
   })[character]);
 }
 
-function page(title, content) {
+function page(title, content, { bodyClass = '', headerNote = 'Member access', description = 'AUDIVA member account' } = {}) {
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="AUDIVA member account">
+    <meta name="description" content="${escapeHtml(description)}">
     <title>${escapeHtml(title)} | AUDIVA</title>
     <link rel="stylesheet" href="/style.css">
   </head>
-  <body>
-    <header class="topbar"><a class="brand" href="/">AUDIVA<span>.</span></a><span class="topbar-note">Member access</span></header>
+  <body class="${escapeHtml(bodyClass)}">
+    <header class="topbar"><a class="brand" href="/">AUDIVA<span>.</span></a><span class="topbar-note">${escapeHtml(headerNote)}</span></header>
     <main>${content}</main>
-    <footer>Strategy. Availability. Growth.</footer>
+    <footer>Strategy. Visibility. Growth.</footer>
   </body>
 </html>`;
+}
+
+function landingPage() {
+  return page('Marketing Agency', `<div class="landing-content">
+    <nav class="landing-nav" aria-label="Main navigation">
+      <a href="#services">Services</a>
+      <a href="#contact">Contact</a>
+      <a class="landing-login" href="/login">Client Login</a>
+    </nav>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">MARKETING FOR AMBITIOUS BRANDS</p>
+        <h1 id="hero-title">Get seen.<br><span>Get chosen.</span></h1>
+        <p class="hero-description">We help businesses in Rwanda build a clear identity, reach the right people, and turn attention into lasting growth.</p>
+        <div class="hero-actions">
+          <a class="landing-button" href="#services">Explore our services</a>
+          <a class="hero-text-link" href="#contact">Let's talk <span aria-hidden="true">&rarr;</span></a>
+        </div>
+        <p class="hero-location">KIGALI, RWANDA <span aria-hidden="true">/</span> BUILT FOR WHAT'S NEXT</p>
+      </div>
+      <aside class="hero-art" aria-label="AUDIVA turns ideas into impact">
+        <div class="art-orbit art-orbit-one"></div>
+        <div class="art-orbit art-orbit-two"></div>
+        <div class="art-caption">AUDIVA / 01</div>
+        <p class="art-message">Ideas into<br><strong>impact.</strong></p>
+        <div class="art-footer"><span>STRATEGY</span><span>CREATIVITY</span><span>GROWTH</span></div>
+      </aside>
+    </section>
+
+    <section class="services-section" id="services" aria-labelledby="services-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">WHAT WE DO</p>
+          <h2 id="services-title">Make your next move count.</h2>
+        </div>
+        <p>From the first idea to the final result, we bring the right pieces together to help your brand move forward.</p>
+      </div>
+      <div class="service-grid">
+        <article class="service-card">
+          <span class="service-number">01</span>
+          <h3>Social media</h3>
+          <p>Thoughtful content and consistent publishing that build a real connection with your audience.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-number">02</span>
+          <h3>Brand identity</h3>
+          <p>A distinctive look and clear voice that make your business easy to recognize and remember.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-number">03</span>
+          <h3>Photo &amp; video</h3>
+          <p>Professional visuals that tell your story and show the value behind what you do.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-number">04</span>
+          <h3>Digital advertising</h3>
+          <p>Focused campaigns that put your offer in front of the people most likely to care.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-number">05</span>
+          <h3>Marketing strategy</h3>
+          <p>A practical plan, clear priorities, and measurable steps for sustainable growth.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-number">06</span>
+          <h3>Brand partnerships</h3>
+          <p>Relevant creator and business collaborations that help your brand reach new audiences.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="contact-section" id="contact" aria-labelledby="contact-title">
+      <div class="contact-intro">
+        <p class="eyebrow">LET'S BUILD SOMETHING</p>
+        <h2 id="contact-title">Your next chapter starts with a conversation.</h2>
+        <p>Tell us what you are working on. We would love to hear from you.</p>
+      </div>
+      <div class="contact-details">
+        <div class="contact-item">
+          <span>CALL OR WHATSAPP</span>
+          <div class="contact-actions">
+            <a href="tel:+250781357833">+250 781 357 833</a>
+            <a href="https://wa.me/250781357833" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          </div>
+        </div>
+        <a href="mailto:audivamarketingagency@gmail.com"><span>EMAIL</span>audivamarketingagency@gmail.com</a>
+        <a href="https://www.google.com/maps/search/?api=1&amp;query=Rindiro%2C%20Kibagabaga%2C%20Kimironko%2C%20Gasabo%2C%20Kigali%2C%20Rwanda" target="_blank" rel="noopener noreferrer"><span>FIND US</span>Kigali, Rwanda</a>
+      </div>
+    </section>
+  </div>`, {
+    bodyClass: 'landing-page',
+    headerNote: 'Marketing agency | Kigali',
+    description: 'AUDIVA helps ambitious brands in Rwanda grow through marketing strategy, creative work, and digital campaigns.'
+  });
 }
 
 function authPage({ title, heading, description, action, submitLabel, switchText, switchHref, switchLabel, email = '', error = '', csrfToken }) {
@@ -144,7 +239,10 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
   }));
 
   app.get('/', (req, res) => {
-    res.redirect(req.session.userId ? '/account' : '/login');
+    if (req.session.userId) {
+      return res.redirect('/account');
+    }
+    res.send(landingPage());
   });
 
   app.get('/register', (req, res) => {
