@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: AUDIVA
+    runtime: node
+    region: oregon
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: AUDIVA-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+
+databases:
+  - name: AUDIVA-db
+    postgresMajorVersion: "18"
+    region: oregon
+    plan: free
+    databaseName: audiva
+    diskSizeGB: 1
+    ipAllowList: []
