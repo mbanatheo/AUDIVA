@@ -9,6 +9,163 @@ const { hashPassword, isValidEmail, normalizeEmail, verifyPassword } = require('
 
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const PgSessionStore = connectPgSimple(session);
+const LANGUAGES = ['en', 'rw', 'fr'];
+const OFFER_CATEGORIES = ['Agriculture', 'Arts & crafts', 'Food', 'Home', 'Services', 'Technology', 'Other'];
+const COPY = {
+  en: {
+    memberAccess: 'Member access', language: 'Language', services: 'Services', marketplace: 'Marketplace',
+    contact: 'Contact', clientLogin: 'Client Login', myAccount: 'My Account', postOffer: 'Post Seller Offer',
+    adminDashboard: 'Admin Dashboard', footer: 'Strategy. Visibility. Growth.',
+    heroEyebrow: 'MARKETING FOR AMBITIOUS BRANDS', heroOne: 'Get seen.', heroTwo: 'Get chosen.',
+    heroDescription: 'We help businesses in Rwanda build a clear identity, reach the right people, and turn attention into lasting growth.',
+    artLine: 'Ideas into', artLineTwo: 'impact.', artStrategy: 'STRATEGY', artCreativity: 'CREATIVITY', artGrowth: 'GROWTH',
+    exploreServices: 'Explore our services', talk: "Let's talk", locationTag: 'KIGALI, RWANDA / BUILT FOR WHAT IS NEXT',
+    whatWeDo: 'WHAT WE DO', servicesTitle: 'Make your next move count.',
+    servicesIntro: 'From the first idea to the final result, we bring the right pieces together to help your brand move forward.',
+    socialTitle: 'Social media', socialText: 'Thoughtful content and consistent publishing that build a real connection with your audience.',
+    brandTitle: 'Brand identity', brandText: 'A distinctive look and clear voice that make your business easy to recognize and remember.',
+    photoTitle: 'Photo & video', photoText: 'Professional visuals that tell your story and show the value behind what you do.',
+    adsTitle: 'Digital advertising', adsText: 'Focused campaigns that put your offer in front of the people most likely to care.',
+    strategyTitle: 'Marketing strategy', strategyText: 'A practical plan, clear priorities, and measurable steps for sustainable growth.',
+    partnershipTitle: 'Brand partnerships', partnershipText: 'Relevant creator and business collaborations that help your brand reach new audiences.',
+    contactEyebrow: "LET'S BUILD SOMETHING", contactTitle: 'Your next chapter starts with a conversation.',
+    contactIntro: 'Tell us what you are working on. We would love to hear from you.',
+    callWhatsapp: 'CALL OR WHATSAPP', whatsapp: 'WhatsApp', email: 'EMAIL', findUs: 'FIND US',
+    marketplaceTitle: 'AUDIVA Marketplace', marketplaceIntro: 'Discover offers from local sellers and service providers.',
+    searchPlaceholder: 'Search offers, categories, or locations', search: 'Search', noOffers: 'No approved offers found yet.',
+    offerPrice: 'Price / offer', offerLocation: 'Location', sellerContact: 'Contact seller',
+    offerPageTitle: 'Post a seller offer', offerPageIntro: 'Share an offer with the AUDIVA community. It will appear after admin approval.',
+    offerName: 'Offer title', offerDescription: 'Description', category: 'Category', chooseCategory: 'Choose a category',
+    price: 'Price or offer details', location: 'Location', phone: 'Contact phone', submitOffer: 'Submit for review',
+    accountRequired: 'Sign in to post a seller offer.', offerSaved: 'Your offer was submitted and is waiting for approval.',
+    invalidOffer: 'Check the title, description, category, location, and phone number, then try again.',
+    notAuthorized: 'You do not have permission to access this page.',
+    adminTitle: 'Admin dashboard', adminIntro: 'Review marketplace offers before they become public.',
+    pendingOffers: 'Pending offers', noPending: 'There are no offers waiting for review.',
+    approve: 'Approve', reject: 'Reject', accountTitle: 'Your account', accountSignedIn: 'You are signed in.',
+    accountOffers: 'Your seller offers', noAccountOffers: 'You have not submitted any offers yet.',
+    statusPending: 'Pending review', statusApproved: 'Approved', statusRejected: 'Not approved',
+    signOut: 'Sign out', portal: 'AUDIVA MEMBER PORTAL', registerTitle: 'Create account', signInTitle: 'Sign in',
+    signInDescription: 'Sign in to your AUDIVA account.', registerDescription: 'Join the AUDIVA member portal.',
+    emailAddress: 'Email address', password: 'Password', minPassword: 'Use at least 12 characters.',
+    signInButton: 'Sign in', registerButton: 'Create account', newTo: 'New to AUDIVA?', alreadyRegistered: 'Already registered?',
+    createAccountLink: 'Create an account', signInLink: 'Sign in', badCredentials: 'Email or password is incorrect.',
+    badRegistration: 'Enter a valid email address and a password of at least 12 characters.',
+    duplicateAccount: 'That account could not be created. If you have an account, sign in instead.',
+    categoryAgriculture: 'Agriculture', categoryArts: 'Arts & crafts', categoryFood: 'Food',
+    categoryHome: 'Home', categoryServices: 'Services', categoryTechnology: 'Technology', categoryOther: 'Other'
+  },
+  rw: {
+    memberAccess: 'Kwinjira kuri konti', language: 'Ururimi', services: 'Serivisi', marketplace: 'Isoko',
+    contact: 'Twandikire', clientLogin: 'Kwinjira', myAccount: 'Konti yanjye', postOffer: 'Ohereza itangazo',
+    adminDashboard: 'Ubuyobozi', footer: 'Ingamba. Kumenyekana. Iterambere.',
+    heroEyebrow: 'Kwamamaza ku bigo bifite intego', heroOne: 'Menyesha abantu.', heroTwo: 'Utoranywe.',
+    heroDescription: 'Dufasha ubucuruzi bwo mu Rwanda kugira umwirondoro usobanutse, kugera ku bakiliya babwo no gukura.',
+    artLine: 'Ibitekerezo bihinduka', artLineTwo: 'iterambere.', artStrategy: 'INGAMBA', artCreativity: 'UBUHANGA', artGrowth: 'ITERAMBERE',
+    exploreServices: 'Reba serivisi zacu', talk: 'Tuganire', locationTag: 'KIGALI, RWANDA / EJO HAZAZA',
+    whatWeDo: 'IBYO DUKORA', servicesTitle: 'Intambwe yawe ikurikira ni ingenzi.',
+    servicesIntro: 'Duhuza ibitekerezo, ubuhanzi n’ingamba kugira ngo ubucuruzi bwawe butere imbere.',
+    socialTitle: 'Imbuga nkoranyambaga', socialText: 'Dutegura ubutumwa buhoraho bufasha kubaka umubano n’abakiriya bawe.',
+    brandTitle: 'Umwirondoro w’ikigo', brandText: 'Dufasha ikigo kugira isura n’ubutumwa byihariye byibukwa.',
+    photoTitle: 'Amafoto na videwo', photoText: 'Amashusho meza agaragaza inkuru n’agaciro k’ibyo ukora.',
+    adsTitle: 'Kwamamaza kuri murandasi', adsText: 'Kwamamaza kugera ku bantu bashobora gukenera serivisi cyangwa ibicuruzwa byawe.',
+    strategyTitle: 'Ingamba zo kwamamaza', strategyText: 'Gahunda ifatika, iby’ingenzi n’intambwe zipimika zo gukura.',
+    partnershipTitle: 'Ubufatanye bw’ibirango', partnershipText: 'Duhuza ikigo cyawe n’abahanzi n’ibindi bigo bigufasha kumenyekana.',
+    contactEyebrow: 'DUKORANE', contactTitle: 'Intambwe nshya itangirira ku kiganiro.',
+    contactIntro: 'Tubwire ibyo uteganya. Twishimiye kuganira nawe.',
+    callWhatsapp: 'HAMAGARA CYANGWA WHATSAPP', whatsapp: 'WhatsApp', email: 'IMELI', findUs: 'AHO TURI',
+    marketplaceTitle: 'Isoko rya AUDIVA', marketplaceIntro: 'Reba ibicuruzwa na serivisi bitangwa n’abacuruzi bo mu karere.',
+    searchPlaceholder: 'Shakisha ibicuruzwa, serivisi cyangwa aho biri', search: 'Shakisha', noOffers: 'Nta matangazo yemejwe arahari.',
+    offerPrice: 'Igiciro / ibisobanuro', offerLocation: 'Aho biri', sellerContact: 'Twandikire umucuruzi',
+    offerPageTitle: 'Ohereza itangazo ry’igicuruzwa', offerPageIntro: 'Sangiza abandi ibyo utanga. Itangazo rizagaragara rimaze kwemezwa.',
+    offerName: 'Izina ry’itangazo', offerDescription: 'Ibisobanuro', category: 'Icyiciro', chooseCategory: 'Hitamo icyiciro',
+    price: 'Igiciro cyangwa ibisobanuro', location: 'Aho giherereye', phone: 'Telefoni yo kuguhamagara', submitOffer: 'Ohereza ngo risuzumwe',
+    accountRequired: 'Injira kugira ngo wohereze itangazo.', offerSaved: 'Itangazo ryawe ryoherejwe; ritegereje kwemezwa.',
+    invalidOffer: 'Reba izina, ibisobanuro, icyiciro, aho giherereye na telefoni, wongere ugerageze.',
+    notAuthorized: 'Ntabwo wemerewe kureba uru rupapuro.',
+    adminTitle: 'Ubuyobozi', adminIntro: 'Suzuma amatangazo mbere y’uko agaragara ku isoko.',
+    pendingOffers: 'Amatangazo ategereje', noPending: 'Nta matangazo ategereje gusuzumwa.',
+    approve: 'Emeza', reject: 'Hakana', accountTitle: 'Konti yawe', accountSignedIn: 'Winjiye muri konti yawe.',
+    accountOffers: 'Amatangazo yawe', noAccountOffers: 'Nta matangazo urashyiraho.',
+    statusPending: 'Ritegereje gusuzumwa', statusApproved: 'Ryemejwe', statusRejected: 'Nti ryemejwe',
+    signOut: 'Sohoka', portal: 'KONTI Y’ABANYAMURYANGO BA AUDIVA', registerTitle: 'Fungura konti', signInTitle: 'Injira',
+    signInDescription: 'Injira muri konti yawe ya AUDIVA.', registerDescription: 'Fungura konti ya AUDIVA.',
+    emailAddress: 'Imeli', password: 'Ijambo ry’ibanga', minPassword: 'Koresha inyuguti nibura 12.',
+    signInButton: 'Injira', registerButton: 'Fungura konti', newTo: 'Nta konti ufite?', alreadyRegistered: 'Usanzwe ufite konti?',
+    createAccountLink: 'Fungura konti', signInLink: 'Injira', badCredentials: 'Imeli cyangwa ijambo ry’ibanga si byo.',
+    badRegistration: 'Shyiramo imeli yemewe n’ijambo ry’ibanga rifite inyuguti nibura 12.',
+    duplicateAccount: 'Konti ntiyashoboye gufungurwa. Niba usanzwe uyifite, injira.',
+    categoryAgriculture: 'Ubuhinzi', categoryArts: 'Ubukorikori', categoryFood: 'Ibiribwa',
+    categoryHome: 'Urugo', categoryServices: 'Serivisi', categoryTechnology: 'Ikoranabuhanga', categoryOther: 'Ibindi'
+  },
+  fr: {
+    memberAccess: 'Espace membre', language: 'Langue', services: 'Services', marketplace: 'Marché',
+    contact: 'Contact', clientLogin: 'Connexion client', myAccount: 'Mon compte', postOffer: 'Publier une offre',
+    adminDashboard: 'Administration', footer: 'Stratégie. Visibilité. Croissance.',
+    heroEyebrow: 'LE MARKETING POUR LES MARQUES AMBITIEUSES', heroOne: 'Soyez visible.', heroTwo: 'Faites la différence.',
+    heroDescription: 'Nous aidons les entreprises au Rwanda à affirmer leur identité, toucher les bonnes personnes et se développer durablement.',
+    artLine: 'Des idées à', artLineTwo: 'l’impact.', artStrategy: 'STRATÉGIE', artCreativity: 'CRÉATIVITÉ', artGrowth: 'CROISSANCE',
+    exploreServices: 'Découvrir nos services', talk: 'Parlons-en', locationTag: 'KIGALI, RWANDA / TOURNÉS VERS DEMAIN',
+    whatWeDo: 'NOS SERVICES', servicesTitle: 'Faites compter votre prochain projet.',
+    servicesIntro: 'Nous réunissons stratégie et créativité pour accompagner le développement de votre marque.',
+    socialTitle: 'Réseaux sociaux', socialText: 'Des contenus réfléchis et réguliers pour créer un vrai lien avec votre audience.',
+    brandTitle: 'Identité de marque', brandText: 'Une identité visuelle et une voix distinctives qui rendent votre entreprise mémorable.',
+    photoTitle: 'Photo et vidéo', photoText: 'Des visuels professionnels qui racontent votre histoire et montrent votre valeur.',
+    adsTitle: 'Publicité numérique', adsText: 'Des campagnes ciblées pour présenter votre offre aux personnes concernées.',
+    strategyTitle: 'Stratégie marketing', strategyText: 'Un plan concret, des priorités claires et des étapes mesurables pour progresser.',
+    partnershipTitle: 'Partenariats de marque', partnershipText: 'Des collaborations pertinentes pour faire découvrir votre marque à de nouveaux publics.',
+    contactEyebrow: 'CONSTRUISONS ENSEMBLE', contactTitle: 'Votre prochain chapitre commence par une conversation.',
+    contactIntro: 'Parlez-nous de votre projet. Nous serons ravis d’échanger avec vous.',
+    callWhatsapp: 'APPEL OU WHATSAPP', whatsapp: 'WhatsApp', email: 'E-MAIL', findUs: 'NOUS TROUVER',
+    marketplaceTitle: 'Marché AUDIVA', marketplaceIntro: 'Découvrez les offres des vendeurs et prestataires locaux.',
+    searchPlaceholder: 'Rechercher des offres, catégories ou lieux', search: 'Rechercher', noOffers: 'Aucune offre approuvée pour le moment.',
+    offerPrice: 'Prix / offre', offerLocation: 'Lieu', sellerContact: 'Contacter le vendeur',
+    offerPageTitle: 'Publier une offre', offerPageIntro: 'Présentez votre offre à la communauté AUDIVA. Elle sera visible après validation.',
+    offerName: 'Titre de l’offre', offerDescription: 'Description', category: 'Catégorie', chooseCategory: 'Choisir une catégorie',
+    price: 'Prix ou détails de l’offre', location: 'Lieu', phone: 'Téléphone de contact', submitOffer: 'Envoyer pour validation',
+    accountRequired: 'Connectez-vous pour publier une offre.', offerSaved: 'Votre offre a été envoyée et attend une validation.',
+    invalidOffer: 'Vérifiez le titre, la description, la catégorie, le lieu et le téléphone, puis réessayez.',
+    notAuthorized: 'Vous n’êtes pas autorisé à accéder à cette page.',
+    adminTitle: 'Administration', adminIntro: 'Examinez les offres avant leur publication sur le marché.',
+    pendingOffers: 'Offres en attente', noPending: 'Aucune offre en attente de validation.',
+    approve: 'Approuver', reject: 'Refuser', accountTitle: 'Votre compte', accountSignedIn: 'Vous êtes connecté.',
+    accountOffers: 'Vos offres', noAccountOffers: 'Vous n’avez pas encore publié d’offre.',
+    statusPending: 'En attente', statusApproved: 'Approuvée', statusRejected: 'Non approuvée',
+    signOut: 'Se déconnecter', portal: 'ESPACE MEMBRE AUDIVA', registerTitle: 'Créer un compte', signInTitle: 'Connexion',
+    signInDescription: 'Connectez-vous à votre compte AUDIVA.', registerDescription: 'Rejoignez le portail membre AUDIVA.',
+    emailAddress: 'Adresse e-mail', password: 'Mot de passe', minPassword: 'Utilisez au moins 12 caractères.',
+    signInButton: 'Se connecter', registerButton: 'Créer un compte', newTo: 'Nouveau sur AUDIVA?', alreadyRegistered: 'Déjà inscrit?',
+    createAccountLink: 'Créer un compte', signInLink: 'Se connecter', badCredentials: 'E-mail ou mot de passe incorrect.',
+    badRegistration: 'Saisissez une adresse e-mail valide et un mot de passe de 12 caractères minimum.',
+    duplicateAccount: 'Impossible de créer ce compte. Si vous avez déjà un compte, connectez-vous.',
+    categoryAgriculture: 'Agriculture', categoryArts: 'Artisanat', categoryFood: 'Alimentation',
+    categoryHome: 'Maison', categoryServices: 'Services', categoryTechnology: 'Technologie', categoryOther: 'Autre'
+  }
+};
+
+function languageFor(req) {
+  const cookies = req.get('Cookie') || '';
+  const match = /(?:^|;\s*)audiva\.lang=(en|rw|fr)(?:;|$)/.exec(cookies);
+  return match ? match[1] : 'en';
+}
+
+function safeReturnTo(value) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\') || /[\u0000-\u001f]/.test(value)) {
+    return '/';
+  }
+  return value;
+}
+
+function text(language, key) {
+  return COPY[language] && COPY[language][key] ? COPY[language][key] : COPY.en[key] || key;
+}
+
+function languageLinks(language, returnTo) {
+  const target = encodeURIComponent(returnTo || '/');
+  return `<nav class="language-switch" aria-label="${escapeHtml(text(language, 'language'))}">
+    ${LANGUAGES.map((code) => `<a href="/language/${code}?returnTo=${target}"${code === language ? ' aria-current="true"' : ''}>${code.toUpperCase()}</a>`).join('')}
+  </nav>`;
+}
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -20,9 +177,9 @@ function escapeHtml(value) {
   })[character]);
 }
 
-function page(title, content, { bodyClass = '', headerNote = 'Member access', description = 'AUDIVA member account' } = {}) {
+function page(title, content, { bodyClass = '', headerNote, description = 'AUDIVA member account', language = 'en', returnTo = '/' } = {}) {
   return `<!doctype html>
-<html lang="en">
+<html lang="${escapeHtml(language)}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -31,126 +188,218 @@ function page(title, content, { bodyClass = '', headerNote = 'Member access', de
     <link rel="stylesheet" href="/style.css">
   </head>
   <body class="${escapeHtml(bodyClass)}">
-    <header class="topbar"><a class="brand" href="/">AUDIVA<span>.</span></a><span class="topbar-note">${escapeHtml(headerNote)}</span></header>
+    <header class="topbar"><a class="brand" href="/">AUDIVA<span>.</span></a><div class="topbar-tools"><span class="topbar-note">${escapeHtml(headerNote || text(language, 'memberAccess'))}</span>${languageLinks(language, returnTo)}</div></header>
     <main>${content}</main>
-    <footer>Strategy. Visibility. Growth.</footer>
+    <footer>${escapeHtml(text(language, 'footer'))}</footer>
   </body>
 </html>`;
 }
 
-function landingPage() {
-  return page('Marketing Agency', `<div class="landing-content">
-    <nav class="landing-nav" aria-label="Main navigation">
-      <a href="#services">Services</a>
-      <a href="#contact">Contact</a>
-      <a class="landing-login" href="/login">Client Login</a>
-    </nav>
+function siteNavigation(language, { signedIn = false, admin = false } = {}) {
+  return `<nav class="site-navigation" aria-label="Main navigation">
+    <a href="/#services">${escapeHtml(text(language, 'services'))}</a>
+    <a href="/marketplace">${escapeHtml(text(language, 'marketplace'))}</a>
+    <a href="/#contact">${escapeHtml(text(language, 'contact'))}</a>
+    <a class="nav-highlight" href="/offers/new">${escapeHtml(text(language, 'postOffer'))}</a>
+    ${admin ? `<a href="/admin">${escapeHtml(text(language, 'adminDashboard'))}</a>` : ''}
+    <a href="${signedIn ? '/account' : '/login'}">${escapeHtml(text(language, signedIn ? 'myAccount' : 'clientLogin'))}</a>
+  </nav>`;
+}
 
+function landingPage(language, { signedIn = false, admin = false } = {}) {
+  const serviceCards = [
+    ['socialTitle', 'socialText'], ['brandTitle', 'brandText'], ['photoTitle', 'photoText'],
+    ['adsTitle', 'adsText'], ['strategyTitle', 'strategyText'], ['partnershipTitle', 'partnershipText']
+  ];
+  return page(text(language, 'servicesTitle'), `<div class="landing-content">
+    ${siteNavigation(language, { signedIn, admin })}
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow">MARKETING FOR AMBITIOUS BRANDS</p>
-        <h1 id="hero-title">Get seen.<br><span>Get chosen.</span></h1>
-        <p class="hero-description">We help businesses in Rwanda build a clear identity, reach the right people, and turn attention into lasting growth.</p>
+        <p class="eyebrow">${escapeHtml(text(language, 'heroEyebrow'))}</p>
+        <h1 id="hero-title">${escapeHtml(text(language, 'heroOne'))}<br><span>${escapeHtml(text(language, 'heroTwo'))}</span></h1>
+        <p class="hero-description">${escapeHtml(text(language, 'heroDescription'))}</p>
         <div class="hero-actions">
-          <a class="landing-button" href="#services">Explore our services</a>
-          <a class="hero-text-link" href="#contact">Let's talk <span aria-hidden="true">&rarr;</span></a>
+          <a class="landing-button" href="#services">${escapeHtml(text(language, 'exploreServices'))}</a>
+          <a class="hero-text-link" href="#contact">${escapeHtml(text(language, 'talk'))} <span aria-hidden="true">&rarr;</span></a>
         </div>
-        <p class="hero-location">KIGALI, RWANDA <span aria-hidden="true">/</span> BUILT FOR WHAT'S NEXT</p>
+        <p class="hero-location">${escapeHtml(text(language, 'locationTag'))}</p>
       </div>
-      <aside class="hero-art" aria-label="AUDIVA turns ideas into impact">
-        <div class="art-orbit art-orbit-one"></div>
-        <div class="art-orbit art-orbit-two"></div>
+      <aside class="hero-art" aria-label="AUDIVA">
+        <div class="art-orbit art-orbit-one"></div><div class="art-orbit art-orbit-two"></div>
         <div class="art-caption">AUDIVA / 01</div>
-        <p class="art-message">Ideas into<br><strong>impact.</strong></p>
-        <div class="art-footer"><span>STRATEGY</span><span>CREATIVITY</span><span>GROWTH</span></div>
+        <p class="art-message">${escapeHtml(text(language, 'artLine'))}<br><strong>${escapeHtml(text(language, 'artLineTwo'))}</strong></p>
+        <div class="art-footer"><span>${escapeHtml(text(language, 'artStrategy'))}</span><span>${escapeHtml(text(language, 'artCreativity'))}</span><span>${escapeHtml(text(language, 'artGrowth'))}</span></div>
       </aside>
     </section>
-
     <section class="services-section" id="services" aria-labelledby="services-title">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">WHAT WE DO</p>
-          <h2 id="services-title">Make your next move count.</h2>
-        </div>
-        <p>From the first idea to the final result, we bring the right pieces together to help your brand move forward.</p>
-      </div>
-      <div class="service-grid">
-        <article class="service-card">
-          <span class="service-number">01</span>
-          <h3>Social media</h3>
-          <p>Thoughtful content and consistent publishing that build a real connection with your audience.</p>
-        </article>
-        <article class="service-card">
-          <span class="service-number">02</span>
-          <h3>Brand identity</h3>
-          <p>A distinctive look and clear voice that make your business easy to recognize and remember.</p>
-        </article>
-        <article class="service-card">
-          <span class="service-number">03</span>
-          <h3>Photo &amp; video</h3>
-          <p>Professional visuals that tell your story and show the value behind what you do.</p>
-        </article>
-        <article class="service-card">
-          <span class="service-number">04</span>
-          <h3>Digital advertising</h3>
-          <p>Focused campaigns that put your offer in front of the people most likely to care.</p>
-        </article>
-        <article class="service-card">
-          <span class="service-number">05</span>
-          <h3>Marketing strategy</h3>
-          <p>A practical plan, clear priorities, and measurable steps for sustainable growth.</p>
-        </article>
-        <article class="service-card">
-          <span class="service-number">06</span>
-          <h3>Brand partnerships</h3>
-          <p>Relevant creator and business collaborations that help your brand reach new audiences.</p>
-        </article>
-      </div>
+      <div class="section-heading"><div><p class="eyebrow">${escapeHtml(text(language, 'whatWeDo'))}</p><h2 id="services-title">${escapeHtml(text(language, 'servicesTitle'))}</h2></div><p>${escapeHtml(text(language, 'servicesIntro'))}</p></div>
+      <div class="service-grid">${serviceCards.map(([title, description], index) => `<article class="service-card"><span class="service-number">${String(index + 1).padStart(2, '0')}</span><h3>${escapeHtml(text(language, title))}</h3><p>${escapeHtml(text(language, description))}</p></article>`).join('')}</div>
     </section>
-
     <section class="contact-section" id="contact" aria-labelledby="contact-title">
-      <div class="contact-intro">
-        <p class="eyebrow">LET'S BUILD SOMETHING</p>
-        <h2 id="contact-title">Your next chapter starts with a conversation.</h2>
-        <p>Tell us what you are working on. We would love to hear from you.</p>
-      </div>
+      <div class="contact-intro"><p class="eyebrow">${escapeHtml(text(language, 'contactEyebrow'))}</p><h2 id="contact-title">${escapeHtml(text(language, 'contactTitle'))}</h2><p>${escapeHtml(text(language, 'contactIntro'))}</p></div>
       <div class="contact-details">
-        <div class="contact-item">
-          <span>CALL OR WHATSAPP</span>
-          <div class="contact-actions">
-            <a href="tel:+250781357833">+250 781 357 833</a>
-            <a href="https://wa.me/250781357833" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-          </div>
-        </div>
-        <a href="mailto:audivamarketingagency@gmail.com"><span>EMAIL</span>audivamarketingagency@gmail.com</a>
-        <a href="https://www.google.com/maps/search/?api=1&amp;query=Rindiro%2C%20Kibagabaga%2C%20Kimironko%2C%20Gasabo%2C%20Kigali%2C%20Rwanda" target="_blank" rel="noopener noreferrer"><span>FIND US</span>Kigali, Rwanda</a>
+        <div class="contact-item"><span>${escapeHtml(text(language, 'callWhatsapp'))}</span><div class="contact-actions"><a href="tel:+250781357833">+250 781 357 833</a><a href="https://wa.me/250781357833" target="_blank" rel="noopener noreferrer">${escapeHtml(text(language, 'whatsapp'))}</a></div></div>
+        <a href="mailto:audivamarketingagency@gmail.com"><span>${escapeHtml(text(language, 'email'))}</span>audivamarketingagency@gmail.com</a>
+        <a href="https://www.google.com/maps/search/?api=1&amp;query=Rindiro%2C%20Kibagabaga%2C%20Kimironko%2C%20Gasabo%2C%20Kigali%2C%20Rwanda" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(text(language, 'findUs'))}</span>Kigali, Rwanda</a>
       </div>
     </section>
   </div>`, {
     bodyClass: 'landing-page',
-    headerNote: 'Marketing agency | Kigali',
-    description: 'AUDIVA helps ambitious brands in Rwanda grow through marketing strategy, creative work, and digital campaigns.'
+    description: 'AUDIVA helps ambitious brands in Rwanda grow through marketing strategy, creative work, and digital campaigns.',
+    language,
+    returnTo: '/'
   });
 }
 
-function authPage({ title, heading, description, action, submitLabel, switchText, switchHref, switchLabel, email = '', error = '', csrfToken }) {
+function authPage({ title, heading, description, action, submitLabel, switchText, switchHref, switchLabel, email = '', error = '', csrfToken, language = 'en', returnTo = '/' }) {
   const errorBlock = error ? `<p class="form-error" role="alert">${escapeHtml(error)}</p>` : '';
   return page(title, `<section class="card">
-    <p class="eyebrow">AUDIVA MEMBER PORTAL</p>
+    <p class="eyebrow">${escapeHtml(text(language, 'portal'))}</p>
     <h1>${escapeHtml(heading)}</h1>
     <p class="muted">${escapeHtml(description)}</p>
     ${errorBlock}
     <form method="post" action="${action}">
       <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
-      <label for="email">Email address</label>
+      <label for="email">${escapeHtml(text(language, 'emailAddress'))}</label>
       <input id="email" name="email" type="email" autocomplete="email" maxlength="254" value="${escapeHtml(email)}" required>
-      <label for="password">Password</label>
+      <label for="password">${escapeHtml(text(language, 'password'))}</label>
       <input id="password" name="password" type="password" autocomplete="${action === '/register' ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" required>
-      ${action === '/register' ? '<p class="hint">Use at least 12 characters.</p>' : ''}
+      ${action === '/register' ? `<p class="hint">${escapeHtml(text(language, 'minPassword'))}</p>` : ''}
       <button type="submit">${escapeHtml(submitLabel)}</button>
     </form>
     <p class="switch-link">${escapeHtml(switchText)} <a href="${switchHref}">${escapeHtml(switchLabel)}</a></p>
-  </section>`);
+  </section>`, { language, returnTo });
+}
+
+function authenticationPage(req, type, { email = '', errorKey = '' } = {}) {
+  const language = languageFor(req);
+  const isRegistration = type === 'register';
+  return authPage({
+    title: text(language, isRegistration ? 'registerTitle' : 'signInTitle'),
+    heading: text(language, isRegistration ? 'registerTitle' : 'signInTitle'),
+    description: text(language, isRegistration ? 'registerDescription' : 'signInDescription'),
+    action: isRegistration ? '/register' : '/login',
+    submitLabel: text(language, isRegistration ? 'registerButton' : 'signInButton'),
+    switchText: text(language, isRegistration ? 'alreadyRegistered' : 'newTo'),
+    switchHref: isRegistration ? '/login' : '/register',
+    switchLabel: text(language, isRegistration ? 'signInLink' : 'createAccountLink'),
+    email,
+    error: errorKey ? text(language, errorKey) : '',
+    csrfToken: csrfTokenFor(req),
+    language,
+    returnTo: req.originalUrl
+  });
+}
+
+function currentUser(pool, req) {
+  if (!req.session.userId) {
+    return Promise.resolve(null);
+  }
+  return pool.query('SELECT id, email FROM users WHERE id = $1', [req.session.userId])
+    .then((result) => result.rows[0] || null);
+}
+
+function categoryLabel(language, category) {
+  const keys = {
+    Agriculture: 'categoryAgriculture',
+    'Arts & crafts': 'categoryArts',
+    Food: 'categoryFood',
+    Home: 'categoryHome',
+    Services: 'categoryServices',
+    Technology: 'categoryTechnology',
+    Other: 'categoryOther'
+  };
+  return text(language, keys[category] || 'categoryOther');
+}
+
+function statusLabel(language, status) {
+  const keys = { pending: 'statusPending', approved: 'statusApproved', rejected: 'statusRejected' };
+  return text(language, keys[status] || 'statusPending');
+}
+
+function offerCard(offer, language, { admin = false, csrfToken = '' } = {}) {
+  const phone = String(offer.contact_phone || '').replace(/[^\d+]/g, '');
+  const price = offer.price ? `<p class="offer-price"><span>${escapeHtml(text(language, 'offerPrice'))}</span>${escapeHtml(offer.price)}</p>` : '';
+  const contact = phone ? `<a class="offer-contact" href="tel:${escapeHtml(phone)}">${escapeHtml(text(language, 'sellerContact'))}</a>` : '';
+  const review = admin ? `<div class="offer-review">
+    <form method="post" action="/admin/offers/${encodeURIComponent(String(offer.id))}/status">
+      <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
+      <button name="status" value="approved" type="submit">${escapeHtml(text(language, 'approve'))}</button>
+      <button class="secondary" name="status" value="rejected" type="submit">${escapeHtml(text(language, 'reject'))}</button>
+    </form>
+  </div>` : '';
+  return `<article class="offer-card">
+    <div class="offer-card-heading"><span class="offer-category">${escapeHtml(categoryLabel(language, offer.category))}</span>${admin ? `<span class="offer-status">${escapeHtml(statusLabel(language, offer.status))}</span>` : ''}</div>
+    <h2>${escapeHtml(offer.title)}</h2>
+    <p>${escapeHtml(offer.description)}</p>
+    <p class="offer-location"><span>${escapeHtml(text(language, 'offerLocation'))}</span>${escapeHtml(offer.location)}</p>
+    ${price}${contact}${review}
+  </article>`;
+}
+
+function marketplacePage(req, offers, query) {
+  const language = languageFor(req);
+  const user = req.marketplaceUser;
+  const admin = Boolean(user && req.isAdmin);
+  const cards = offers.length
+    ? offers.map((offer) => offerCard(offer, language)).join('')
+    : `<p class="empty-state">${escapeHtml(text(language, 'noOffers'))}</p>`;
+  const searchValue = escapeHtml(query);
+  return page(text(language, 'marketplaceTitle'), `<div class="site-page">
+    ${siteNavigation(language, { signedIn: Boolean(user), admin })}
+    <section class="page-intro"><p class="eyebrow">AUDIVA</p><h1>${escapeHtml(text(language, 'marketplaceTitle'))}</h1><p>${escapeHtml(text(language, 'marketplaceIntro'))}</p></section>
+    <form class="market-search" method="get" action="/marketplace">
+      <label class="sr-only" for="market-query">${escapeHtml(text(language, 'searchPlaceholder'))}</label>
+      <input id="market-query" type="search" name="q" value="${searchValue}" placeholder="${escapeHtml(text(language, 'searchPlaceholder'))}" maxlength="80">
+      <button type="submit">${escapeHtml(text(language, 'search'))}</button>
+    </form>
+    <section class="offer-grid" aria-label="${escapeHtml(text(language, 'marketplaceTitle'))}">${cards}</section>
+  </div>`, { bodyClass: 'site-body', language, returnTo: req.originalUrl });
+}
+
+function sellerOfferPage(req, error = '') {
+  const language = languageFor(req);
+  const categories = OFFER_CATEGORIES.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(categoryLabel(language, category))}</option>`).join('');
+  const errorBlock = error ? `<p class="form-error" role="alert">${escapeHtml(error)}</p>` : '';
+  return page(text(language, 'offerPageTitle'), `<div class="site-page">
+    ${siteNavigation(language, { signedIn: true, admin: Boolean(req.isAdmin) })}
+    <section class="card form-card">
+      <p class="eyebrow">AUDIVA MARKETPLACE</p>
+      <h1>${escapeHtml(text(language, 'offerPageTitle'))}</h1>
+      <p class="muted">${escapeHtml(text(language, 'offerPageIntro'))}</p>
+      ${errorBlock}
+      <form method="post" action="/offers">
+        <input type="hidden" name="_csrf" value="${escapeHtml(csrfTokenFor(req))}">
+        <label for="title">${escapeHtml(text(language, 'offerName'))}</label>
+        <input id="title" name="title" maxlength="100" required>
+        <label for="description">${escapeHtml(text(language, 'offerDescription'))}</label>
+        <textarea id="description" name="description" rows="5" maxlength="2000" required></textarea>
+        <label for="category">${escapeHtml(text(language, 'category'))}</label>
+        <select id="category" name="category" required><option value="">${escapeHtml(text(language, 'chooseCategory'))}</option>${categories}</select>
+        <label for="price">${escapeHtml(text(language, 'price'))}</label>
+        <input id="price" name="price" maxlength="80">
+        <label for="location">${escapeHtml(text(language, 'location'))}</label>
+        <input id="location" name="location" maxlength="120" required>
+        <label for="contactPhone">${escapeHtml(text(language, 'phone'))}</label>
+        <input id="contactPhone" name="contactPhone" type="tel" maxlength="25" required>
+        <button type="submit">${escapeHtml(text(language, 'submitOffer'))}</button>
+      </form>
+    </section>
+  </div>`, { bodyClass: 'site-body', language, returnTo: '/offers/new' });
+}
+
+function adminPage(req, pendingOffers) {
+  const language = languageFor(req);
+  const csrfToken = csrfTokenFor(req);
+  const cards = pendingOffers.length
+    ? pendingOffers.map((offer) => offerCard(offer, language, { admin: true, csrfToken })).join('')
+    : `<p class="empty-state">${escapeHtml(text(language, 'noPending'))}</p>`;
+  return page(text(language, 'adminTitle'), `<div class="site-page">
+    ${siteNavigation(language, { signedIn: true, admin: true })}
+    <section class="page-intro"><p class="eyebrow">AUDIVA / ADMIN</p><h1>${escapeHtml(text(language, 'adminTitle'))}</h1><p>${escapeHtml(text(language, 'adminIntro'))}</p></section>
+    <h2 class="section-title">${escapeHtml(text(language, 'pendingOffers'))} <span>${pendingOffers.length}</span></h2>
+    <section class="offer-grid">${cards}</section>
+  </div>`, { bodyClass: 'site-body', language, returnTo: '/admin' });
 }
 
 function csrfTokenFor(req) {
@@ -187,7 +436,7 @@ function asyncRoute(handler) {
   return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 }
 
-function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 'production' }) {
+function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 'production', adminEmails = process.env.ADMIN_EMAILS }) {
   if (!pool || typeof pool.query !== 'function') {
     throw new Error('A PostgreSQL pool is required.');
   }
@@ -197,6 +446,7 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
 
   const app = express();
   const dummyPasswordHash = hashPassword(randomBytes(32).toString('base64url'));
+  const authorizedAdmins = new Set(String(adminEmails || '').split(',').map(normalizeEmail).filter(Boolean));
   const sessionStore = new PgSessionStore({
     pool,
     tableName: 'user_sessions',
@@ -232,53 +482,161 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
     legacyHeaders: false,
     message: 'Too many attempts. Please wait a little while and try again.'
   });
+  const offerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: 'Too many offers submitted. Please try again later.'
+  });
+
+  async function attachUser(req) {
+    const user = await currentUser(pool, req);
+    req.marketplaceUser = user;
+    req.isAdmin = Boolean(user && authorizedAdmins.has(normalizeEmail(user.email)));
+    return user;
+  }
 
   app.get('/healthz', asyncRoute(async (_req, res) => {
     await pool.query('SELECT 1');
     res.status(200).json({ status: 'ok' });
   }));
 
-  app.get('/', (req, res) => {
-    if (req.session.userId) {
-      return res.redirect('/account');
+  app.get('/language/:language', asyncRoute(async (req, res) => {
+    if (!LANGUAGES.includes(req.params.language)) {
+      return res.status(400).send('Unsupported language.');
     }
-    res.send(landingPage());
-  });
+    res.cookie('audiva.lang', req.params.language, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: production,
+      maxAge: 365 * 24 * 60 * 60 * 1000,
+      path: '/'
+    });
+    res.redirect(303, safeReturnTo(req.query.returnTo));
+  }));
+
+  app.get('/', asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    res.send(landingPage(languageFor(req), { signedIn: Boolean(user), admin: req.isAdmin }));
+  }));
+
+  app.get('/marketplace', asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    const query = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+    const searchTerm = `%${query}%`;
+    const result = await pool.query(`
+      SELECT id, title, description, category, price, location, contact_phone, status
+      FROM seller_offers
+      WHERE status = 'approved'
+        AND ($1 = '' OR title ILIKE $2 OR description ILIKE $2 OR category ILIKE $2 OR location ILIKE $2)
+      ORDER BY created_at DESC
+      LIMIT 60
+    `, [query, searchTerm]);
+    req.marketplaceUser = user;
+    res.send(marketplacePage(req, result.rows, query));
+  }));
+
+  app.get('/offers/new', asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    if (!user) {
+      return res.redirect(303, '/login');
+    }
+    res.send(sellerOfferPage(req));
+  }));
+
+  app.post('/offers', offerLimiter, asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    if (!user) {
+      return res.redirect(303, '/login');
+    }
+    if (!csrfIsValid(req)) {
+      return res.status(403).send(page('Request expired', '<section class="card"><h1>Request expired</h1><p class="muted">Refresh the page and try again.</p><a class="button-link" href="/offers/new">Return to the offer form</a></section>', { language: languageFor(req), returnTo: '/offers/new' }));
+    }
+
+    const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+    const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
+    const category = typeof req.body.category === 'string' ? req.body.category : '';
+    const price = typeof req.body.price === 'string' ? req.body.price.trim() : '';
+    const location = typeof req.body.location === 'string' ? req.body.location.trim() : '';
+    const contactPhone = typeof req.body.contactPhone === 'string' ? req.body.contactPhone.trim() : '';
+    const phoneDigits = contactPhone.replace(/\D/g, '');
+    const valid = title.length >= 3 && title.length <= 100
+      && description.length >= 20 && description.length <= 2000
+      && OFFER_CATEGORIES.includes(category)
+      && price.length <= 80
+      && location.length >= 2 && location.length <= 120
+      && contactPhone.length <= 25 && phoneDigits.length >= 7 && /^[+\d][\d ().-]{5,24}$/.test(contactPhone);
+    if (!valid) {
+      const language = languageFor(req);
+      return res.status(400).send(sellerOfferPage(req, text(language, 'invalidOffer')));
+    }
+
+    await pool.query(`
+      INSERT INTO seller_offers (seller_id, title, description, category, price, location, contact_phone)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `, [user.id, title, description, category, price, location, contactPhone]);
+    res.redirect(303, '/account?offer=submitted');
+  }));
+
+  app.get('/admin', asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    if (!user) {
+      return res.redirect(303, '/login');
+    }
+    if (!req.isAdmin) {
+      return res.status(403).send(page('Forbidden', `<section class="card"><h1>${escapeHtml(text(languageFor(req), 'notAuthorized'))}</h1></section>`, { language: languageFor(req), returnTo: '/admin' }));
+    }
+    const result = await pool.query(`
+      SELECT id, title, description, category, price, location, contact_phone, status
+      FROM seller_offers
+      WHERE status = 'pending'
+      ORDER BY created_at ASC
+      LIMIT 100
+    `);
+    res.send(adminPage(req, result.rows));
+  }));
+
+  app.post('/admin/offers/:id/status', asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    if (!user) {
+      return res.redirect(303, '/login');
+    }
+    if (!req.isAdmin) {
+      return res.status(403).send('Forbidden.');
+    }
+    if (!csrfIsValid(req)) {
+      return res.status(403).send(page('Request expired', '<section class="card"><h1>Request expired</h1><p class="muted">Refresh the page and try again.</p><a class="button-link" href="/admin">Return to admin</a></section>', { language: languageFor(req), returnTo: '/admin' }));
+    }
+    const offerId = /^\d{1,18}$/.test(req.params.id) ? req.params.id : '';
+    const status = req.body.status;
+    if (!offerId || !['approved', 'rejected'].includes(status)) {
+      return res.status(400).send('Invalid offer review.');
+    }
+    const result = await pool.query(`
+      UPDATE seller_offers
+      SET status = $2, reviewed_at = NOW()
+      WHERE id = $1 AND status = 'pending'
+      RETURNING id
+    `, [offerId, status]);
+    if (!result.rows[0]) {
+      return res.status(404).send('Offer was not found or has already been reviewed.');
+    }
+    res.redirect(303, '/admin');
+  }));
 
   app.get('/register', (req, res) => {
     if (req.session.userId) {
       return res.redirect('/account');
     }
-    res.send(authPage({
-      title: 'Create account',
-      heading: 'Create your account',
-      description: 'Join the AUDIVA member portal.',
-      action: '/register',
-      submitLabel: 'Create account',
-      switchText: 'Already registered?',
-      switchHref: '/login',
-      switchLabel: 'Sign in',
-      csrfToken: csrfTokenFor(req)
-    }));
+    res.send(authenticationPage(req, 'register'));
   });
 
   app.post('/register', authLimiter, asyncRoute(async (req, res) => {
     const email = normalizeEmail(req.body.email);
     const password = req.body.password;
     if (!isValidEmail(email) || typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password, 'utf8') > 1024) {
-      return res.status(400).send(authPage({
-        title: 'Create account',
-        heading: 'Create your account',
-        description: 'Join the AUDIVA member portal.',
-        action: '/register',
-        submitLabel: 'Create account',
-        switchText: 'Already registered?',
-        switchHref: '/login',
-        switchLabel: 'Sign in',
-        email,
-        error: 'Enter a valid email address and a password of at least 12 characters.',
-        csrfToken: csrfTokenFor(req)
-      }));
+      return res.status(400).send(authenticationPage(req, 'register', { email, errorKey: 'badRegistration' }));
     }
     if (!csrfIsValid(req)) {
       return res.status(403).send(page('Request expired', '<section class="card"><h1>Request expired</h1><p class="muted">Refresh the page and try again.</p><a class="button-link" href="/register">Return to sign up</a></section>'));
@@ -293,19 +651,7 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
       );
     } catch (error) {
       if (error.code === '23505') {
-        return res.status(400).send(authPage({
-          title: 'Create account',
-          heading: 'Create your account',
-          description: 'Join the AUDIVA member portal.',
-          action: '/register',
-          submitLabel: 'Create account',
-          switchText: 'Already registered?',
-          switchHref: '/login',
-          switchLabel: 'Sign in',
-          email,
-          error: 'That account could not be created. If you have an account, sign in instead.',
-          csrfToken: csrfTokenFor(req)
-        }));
+        return res.status(400).send(authenticationPage(req, 'register', { email, errorKey: 'duplicateAccount' }));
       }
       throw error;
     }
@@ -321,36 +667,14 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
     if (req.session.userId) {
       return res.redirect('/account');
     }
-    res.send(authPage({
-      title: 'Sign in',
-      heading: 'Welcome back',
-      description: 'Sign in to your AUDIVA account.',
-      action: '/login',
-      submitLabel: 'Sign in',
-      switchText: 'New to AUDIVA?',
-      switchHref: '/register',
-      switchLabel: 'Create an account',
-      csrfToken: csrfTokenFor(req)
-    }));
+    res.send(authenticationPage(req, 'login'));
   });
 
   app.post('/login', authLimiter, asyncRoute(async (req, res) => {
     const email = normalizeEmail(req.body.email);
     const password = req.body.password;
     if (!isValidEmail(email) || typeof password !== 'string' || Buffer.byteLength(password, 'utf8') > 1024) {
-      return res.status(400).send(authPage({
-        title: 'Sign in',
-        heading: 'Welcome back',
-        description: 'Sign in to your AUDIVA account.',
-        action: '/login',
-        submitLabel: 'Sign in',
-        switchText: 'New to AUDIVA?',
-        switchHref: '/register',
-        switchLabel: 'Create an account',
-        email,
-        error: 'Email or password is incorrect.',
-        csrfToken: csrfTokenFor(req)
-      }));
+      return res.status(400).send(authenticationPage(req, 'login', { email, errorKey: 'badCredentials' }));
     }
     if (!csrfIsValid(req)) {
       return res.status(403).send(page('Request expired', '<section class="card"><h1>Request expired</h1><p class="muted">Refresh the page and try again.</p><a class="button-link" href="/login">Return to sign in</a></section>'));
@@ -361,19 +685,7 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
     const passwordHash = user ? user.password_hash : await dummyPasswordHash;
     const passwordMatches = await verifyPassword(password, passwordHash);
     if (!user || !passwordMatches) {
-      return res.status(401).send(authPage({
-        title: 'Sign in',
-        heading: 'Welcome back',
-        description: 'Sign in to your AUDIVA account.',
-        action: '/login',
-        submitLabel: 'Sign in',
-        switchText: 'New to AUDIVA?',
-        switchHref: '/register',
-        switchLabel: 'Create an account',
-        email,
-        error: 'Email or password is incorrect.',
-        csrfToken: csrfTokenFor(req)
-      }));
+      return res.status(401).send(authenticationPage(req, 'login', { email, errorKey: 'badCredentials' }));
     }
 
     await regenerateSession(req);
@@ -387,8 +699,8 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
     if (!req.session.userId) {
       return res.redirect('/login');
     }
-    const result = await pool.query('SELECT email FROM users WHERE id = $1', [req.session.userId]);
-    if (!result.rows[0]) {
+    const user = await currentUser(pool, req);
+    if (!user) {
       req.session.destroy((error) => {
         if (error) {
           return res.status(500).send(page('Error', '<section class="card"><h1>Something went wrong</h1><p class="muted">Please try again.</p></section>'));
@@ -398,16 +710,33 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
       });
       return;
     }
-    const email = escapeHtml(result.rows[0].email);
-    res.send(page('Your account', `<section class="card">
-      <p class="eyebrow">AUDIVA MEMBER PORTAL</p>
-      <h1>You are signed in.</h1>
-      <p class="muted">Account: <strong>${email}</strong></p>
-      <form method="post" action="/logout">
-        <input type="hidden" name="_csrf" value="${escapeHtml(csrfTokenFor(req))}">
-        <button class="secondary" type="submit">Sign out</button>
-      </form>
-    </section>`));
+    const offers = await pool.query(
+      'SELECT title, status FROM seller_offers WHERE seller_id = $1 ORDER BY created_at DESC LIMIT 50',
+      [user.id]
+    );
+    const language = languageFor(req);
+    req.marketplaceUser = user;
+    req.isAdmin = authorizedAdmins.has(normalizeEmail(user.email));
+    const offerRows = offers.rows.length
+      ? `<ul class="account-offers">${offers.rows.map((offer) => `<li><span>${escapeHtml(offer.title)}</span><strong class="status-${escapeHtml(offer.status)}">${escapeHtml(statusLabel(language, offer.status))}</strong></li>`).join('')}</ul>`
+      : `<p class="muted">${escapeHtml(text(language, 'noAccountOffers'))}</p>`;
+    const submitted = req.query.offer === 'submitted' ? `<p class="success-note" role="status">${escapeHtml(text(language, 'offerSaved'))}</p>` : '';
+    res.send(page(text(language, 'accountTitle'), `<div class="site-page">
+      ${siteNavigation(language, { signedIn: true, admin: req.isAdmin })}
+      <section class="card account-card">
+        <p class="eyebrow">${escapeHtml(text(language, 'portal'))}</p>
+        <h1>${escapeHtml(text(language, 'accountTitle'))}</h1>
+        <p class="muted">${escapeHtml(text(language, 'accountSignedIn'))} <strong>${escapeHtml(user.email)}</strong></p>
+        ${submitted}
+        <a class="landing-button" href="/offers/new">${escapeHtml(text(language, 'postOffer'))}</a>
+        <h2 class="section-title">${escapeHtml(text(language, 'accountOffers'))}</h2>
+        ${offerRows}
+        <form method="post" action="/logout">
+          <input type="hidden" name="_csrf" value="${escapeHtml(csrfTokenFor(req))}">
+          <button class="secondary" type="submit">${escapeHtml(text(language, 'signOut'))}</button>
+        </form>
+      </section>
+    </div>`, { bodyClass: 'site-body', language, returnTo: '/account' }));
   }));
 
   app.post('/logout', asyncRoute(async (req, res) => {

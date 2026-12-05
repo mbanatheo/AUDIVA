@@ -1,8 +1,7 @@
 # AUDIVA
 
-AUDIVA is a marketing homepage and member portal with account registration,
-sign-in, and sign-out. User records and server-side sessions are stored in
-PostgreSQL.
+AUDIVA is a multilingual marketing website and member portal with a moderated
+seller marketplace. User accounts, offers, and sessions are stored in PostgreSQL.
 
 ## Local development
 
@@ -13,20 +12,28 @@ Use Node.js 20 or newer and a PostgreSQL database.
 3. Set `SESSION_SECRET` to a random secret of at least 32 bytes.
 4. Run `npm start`.
 
-The app creates the `users` table on startup. Sign up at `/register`; successful
-sign-ins are redirected to `/account`. Passwords are stored as scrypt hashes,
-and sessions use HTTP-only, same-site cookies backed by PostgreSQL.
-The homepage at `/` introduces AUDIVA's services and contact information, with
-a Client Login link to the existing sign-in flow.
+The app creates its database tables on startup. The homepage at `/` introduces
+AUDIVA's services and contact information. The marketplace at `/marketplace`
+shows approved seller offers. Signed-in users can submit offers for review;
+offers are not public until an administrator approves them.
+
+Set `ADMIN_EMAILS` to a comma-separated list of administrator email addresses.
+Each administrator must create an account using an allowlisted address. Admins
+can review pending offers at `/admin`. Registration does not verify mailbox
+ownership, so only allowlist addresses you control; the allowlist alone is not
+proof that an account owner controls that email address. The language selector
+supports English, Kinyarwanda, and French. Passwords are stored as scrypt
+hashes, and sessions use HTTP-only, same-site cookies backed by PostgreSQL.
 
 ## Render deployment
 
 Create a Node web service from this repository with:
 
-- Build command: `npm install`
+- Build command: `npm ci`
 - Start command: `npm start`
 - `DATABASE_URL`: the database's **internal** Render connection URL
 - `SESSION_SECRET`: a randomly generated secret (at least 32 bytes)
+- `ADMIN_EMAILS`: comma-separated email addresses allowed to moderate offers
 
 Keep the web service in the same Render region as the database. The application
 requires HTTPS in production and uses the internal database connection.

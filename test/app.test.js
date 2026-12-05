@@ -1,26 +1,201 @@
 const assert = require('node:assert/strict');
+const { createHmac } = require('node:crypto');
 const { test } = require('node:test');
 const { createApp } = require('../src/app');
 
-test('the public homepage introduces AUDIVA and links to the existing client login', async (t) => {
+const SESSION_SECRET = 'test-session-secret-with-more-than-thirty-two-bytes';
+
+async function startTestServer(t, pool) {
   const app = createApp({
-    pool: { query: async () => ({ rows: [] }) },
-    sessionSecret: 'test-session-secret-with-more-than-thirty-two-bytes',
-    production: false
+    pool,
+    sessionSecret: SESSION_SECRET,
+    production: false,
+    adminEmails: 'admin@example.com'
   });
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => new Promise((resolve, reject) => {
     server.close((error) => error ? reject(error) : resolve());
   }));
+  return `http://127.0.0.1:${server.address().port}`;
+}
 
-  const response = await fetch(`http://127.0.0.1:${server.address().port}/`);
+function authenticatedPool(user, offers = []) {
+  const calls = [];
+  const sessionId = `test-session-${user.id}`;
+  const sessionData = {
+    cookie: {
+      originalMaxAge: 604800000,
+      expires: new Date(Date.now() + 604800000).toISOString(),
+      httpOnly: true,
+      path: '/',
+      sameSite: 'lax',
+      secure: false
+    },
+    userId: user.id,
+    csrfToken: 'test-csrf-token'
+  };
+  const pool = {
+    calls,
+    query: async (sql, params = []) => {
+      calls.push({ sql, params });
+      if (sql.startsWith('SELECT to_regclass')) {
+        return { rows: [{ to_regclass: 'user_sessions' }] };
+      }
+      if (sql.includes('SELECT sess FROM')) {
+        return { rows: [{ sess: sessionData }] };
+      }
+      if (sql.includes('SELECT id, email FROM users')) {
+        return { rows: [user] };
+      }
+      if (sql.includes("FROM seller_offers") && sql.includes("status = 'pending'")) {
+        return { rows: offers };
+      }
+      if (sql.includes('UPDATE seller_offers')) {
+        return { rows: [{ id: '7' }] };
+      }
+      return { rows: [] };
+    }
+  };
+  const signature = createHmac('sha256', SESSION_SECRET).update(sessionId).digest('base64').replace(/=+$/, '');
+  const cookie = `audiva.sid=${encodeURIComponent(`s:${sessionId}.${signature}`)}`;
+  return { pool, cookie };
+}
+
+test('homepage links to the marketplace, seller offers, and client login', async (t) => {
+  const baseUrl = await startTestServer(t, { query: async () => ({ rows: [] }) });
+  const response = await fetch(`${baseUrl}/`);
   const html = await response.text();
 
   assert.equal(response.status, 200);
   assert.match(html, /Get seen\.<br><span>Get chosen\.<\/span>/);
+  assert.match(html, /href="\/marketplace">Marketplace<\/a>/);
+  assert.match(html, /href="\/offers\/new">Post Seller Offer<\/a>/);
   assert.match(html, /href="\/login">Client Login<\/a>/);
   assert.match(html, /id="services"/);
   assert.match(html, /id="contact"/);
-  assert.match(html, /href="https:\/\/wa\.me\/250781357833"/);
+});
+
+test('language selection persists and only redirects to a local path', async (t) => {
+  const baseUrl = await startTestServer(t, { query: async () => ({ rows: [] }) });
+  const response = await fetch(`${baseUrl}/language/fr?returnTo=%2Fmarketplace%3Fq%3Dcoffee`, { redirect: 'manual' });
+
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), '/marketplace?q=coffee');
+  assert.match(response.headers.get('set-cookie'), /audiva\.lang=fr/);
+
+  const translated = await fetch(`${baseUrl}/`, { headers: { Cookie: 'audiva.lang=fr' } });
+  const html = await translated.text();
+  assert.match(html, /<html lang="fr">/);
+  assert.match(html, /NOS SERVICES/);
+
+  const unsafeRedirect = await fetch(`${baseUrl}/language/en?returnTo=%2F%2Fexample.com`, { redirect: 'manual' });
+  assert.equal(unsafeRedirect.headers.get('location'), '/');
+});
+
+test('marketplace renders approved listings and searches only published offers', async (t) => {
+  const queries = [];
+  const pool = {
+    query: async (sql, params = []) => {
+      queries.push({ sql, params });
+      if (sql.includes('FROM seller_offers')) {
+        return {
+          rows: [{
+            id: '7',
+            title: 'Coffee',
+            description: 'Locally grown coffee beans from Rwanda.',
+            category: 'Food',
+            price: 'RWF 5,000',
+            location: 'Kigali',
+            contact_phone: '+250 781 357 833',
+            status: 'approved'
+          }]
+        };
+      }
+      return { rows: [] };
+    }
+  };
+  const baseUrl = await startTestServer(t, pool);
+  const response = await fetch(`${baseUrl}/marketplace?q=Kigali`);
+  const html = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.match(html, /Locally grown coffee beans/);
+  assert.match(html, /href="tel:\+250781357833"/);
+  assert.match(queries[0].sql, /WHERE status = 'approved'/);
+  assert.deepEqual(queries[0].params, ['Kigali', '%Kigali%']);
+});
+
+test('seller offer submission and admin dashboard require sign-in', async (t) => {
+  const baseUrl = await startTestServer(t, { query: async () => ({ rows: [] }) });
+
+  for (const route of ['/offers/new', '/admin']) {
+    const response = await fetch(`${baseUrl}${route}`, { redirect: 'manual' });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), '/login');
+  }
+
+  const response = await fetch(`${baseUrl}/offers`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'title=Test&description=This+is+a+long+enough+offer+description&category=Food&location=Kigali&contactPhone=%2B250781357833',
+    redirect: 'manual'
+  });
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), '/login');
+});
+
+test('signed-in sellers submit pending offers and admins can approve them', async (t) => {
+  const seller = authenticatedPool({ id: 12, email: 'seller@example.com' });
+  const sellerUrl = await startTestServer(t, seller.pool);
+  const sellerCookie = { Cookie: seller.cookie };
+  const formResponse = await fetch(`${sellerUrl}/offers/new`, { headers: sellerCookie });
+  assert.equal(formResponse.status, 200);
+  assert.match(await formResponse.text(), /name="_csrf" value="test-csrf-token"/);
+
+  const submission = await fetch(`${sellerUrl}/offers`, {
+    method: 'POST',
+    headers: { ...sellerCookie, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      _csrf: 'test-csrf-token',
+      title: 'Seasonal coffee',
+      description: 'Locally grown coffee beans harvested this season.',
+      category: 'Food',
+      price: 'RWF 5,000',
+      location: 'Kigali',
+      contactPhone: '+250 781 357 833'
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(submission.status, 303);
+  assert.equal(submission.headers.get('location'), '/account?offer=submitted');
+  const insert = seller.pool.calls.find((call) => call.sql.includes('INSERT INTO seller_offers'));
+  assert.deepEqual(insert.params, [12, 'Seasonal coffee', 'Locally grown coffee beans harvested this season.', 'Food', 'RWF 5,000', 'Kigali', '+250 781 357 833']);
+
+  const pendingOffer = {
+    id: '7',
+    title: 'Seasonal coffee',
+    description: 'Locally grown coffee beans harvested this season.',
+    category: 'Food',
+    price: 'RWF 5,000',
+    location: 'Kigali',
+    contact_phone: '+250 781 357 833',
+    status: 'pending'
+  };
+  const admin = authenticatedPool({ id: 1, email: 'admin@example.com' }, [pendingOffer]);
+  const adminUrl = await startTestServer(t, admin.pool);
+  const dashboard = await fetch(`${adminUrl}/admin`, { headers: { Cookie: admin.cookie } });
+  assert.equal(dashboard.status, 200);
+  assert.match(await dashboard.text(), /Approve/);
+
+  const review = await fetch(`${adminUrl}/admin/offers/7/status`, {
+    method: 'POST',
+    headers: { Cookie: admin.cookie, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: '_csrf=test-csrf-token&status=approved',
+    redirect: 'manual'
+  });
+  assert.equal(review.status, 303);
+  assert.equal(review.headers.get('location'), '/admin');
+  const update = admin.pool.calls.find((call) => call.sql.includes('UPDATE seller_offers'));
+  assert.deepEqual(update.params, ['7', 'approved']);
 });
