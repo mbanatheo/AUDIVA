@@ -54,7 +54,8 @@ first-party on the Vercel domain. Update its destination if the Render service
 URL changes.
 
 The Render backend must allow the production Vercel origin in `CORS_ORIGINS`.
-Set `ADMIN_EMAILS` on Render to the administrator email addresses; those users
-must register before they can confirm orders or review seller offers. Client
-sign-in uses secure cross-site session cookies between the Vercel frontend and
-Render API.
+The Render blueprint currently allowlists `audivamarketingagency@gmail.com` in
+`ADMIN_EMAILS`; edit `render.yaml` to change it. That administrator must
+register before confirming orders or reviewing seller offers. The API proxy
+keeps session cookies first-party on Vercel with `Secure`, `HttpOnly`, and
+`SameSite=Lax` attributes.
