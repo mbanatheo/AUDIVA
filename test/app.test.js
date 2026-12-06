@@ -20,7 +20,7 @@ async function startTestServer(t, pool) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
-function authenticatedPool(user, offers = []) {
+function authenticatedPool(user, offers = [], cart = []) {
   const calls = [];
   const sessionId = `test-session-${user.id}`;
   const sessionData = {
@@ -33,7 +33,8 @@ function authenticatedPool(user, offers = []) {
       secure: false
     },
     userId: user.id,
-    csrfToken: 'test-csrf-token'
+    csrfToken: 'test-csrf-token',
+    cart
   };
   const pool = {
     calls,
@@ -53,6 +54,9 @@ function authenticatedPool(user, offers = []) {
       }
       if (sql.includes('UPDATE seller_offers')) {
         return { rows: [{ id: '7' }] };
+      }
+      if (sql.includes('UPDATE client_orders')) {
+        return { rows: [{ id: '3' }] };
       }
       return { rows: [] };
     }
@@ -198,4 +202,66 @@ test('signed-in sellers submit pending offers and admins can approve them', asyn
   assert.equal(review.headers.get('location'), '/admin');
   const update = admin.pool.calls.find((call) => call.sql.includes('UPDATE seller_offers'));
   assert.deepEqual(update.params, ['7', 'approved']);
+});
+
+test('clients submit cart orders and admins confirm them', async (t) => {
+  const client = authenticatedPool({ id: 12, email: 'client@example.com' }, [], ['7']);
+  client.pool.query = async (sql, params = []) => {
+    client.pool.calls.push({ sql, params });
+    if (sql.includes('SELECT sess FROM')) {
+      return { rows: [{ sess: client.pool.sessionData }] };
+    }
+    if (sql.includes('SELECT id, email FROM users')) {
+      return { rows: [{ id: 12, email: 'client@example.com' }] };
+    }
+    if (sql.includes('SELECT id, title, description, price, location, contact_phone')) {
+      return { rows: [{ id: 7, title: 'Seasonal coffee', description: 'Coffee for sale', price: 'RWF 5,000', location: 'Kigali', contact_phone: '+250781357833' }] };
+    }
+    if (sql.includes('INSERT INTO client_orders')) {
+      return { rows: [{ id: 3 }] };
+    }
+    if (sql.includes('UPDATE client_orders')) {
+      return { rows: [{ id: '3' }] };
+    }
+    return { rows: [] };
+  };
+  client.pool.sessionData = {
+    cookie: {
+      originalMaxAge: 604800000,
+      expires: new Date(Date.now() + 604800000).toISOString(),
+      httpOnly: true,
+      path: '/',
+      sameSite: 'lax',
+      secure: false
+    },
+    userId: 12,
+    csrfToken: 'test-csrf-token',
+    cart: ['7']
+  };
+
+  const clientUrl = await startTestServer(t, client.pool);
+  const submit = await fetch(`${clientUrl}/cart/submit`, {
+    method: 'POST',
+    headers: { Cookie: client.cookie, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: '_csrf=test-csrf-token',
+    redirect: 'manual'
+  });
+  assert.equal(submit.status, 303);
+  assert.equal(submit.headers.get('location'), '/account?order=submitted');
+  const insert = client.pool.calls.find((call) => call.sql.includes('INSERT INTO client_orders'));
+  assert.equal(insert.params[0], 12);
+  assert.match(insert.params[1], /Seasonal coffee/);
+
+  const admin = authenticatedPool({ id: 1, email: 'admin@example.com' });
+  const adminUrl = await startTestServer(t, admin.pool);
+  const review = await fetch(`${adminUrl}/admin/orders/3/status`, {
+    method: 'POST',
+    headers: { Cookie: admin.cookie, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: '_csrf=test-csrf-token&status=confirmed',
+    redirect: 'manual'
+  });
+  assert.equal(review.status, 303);
+  assert.equal(review.headers.get('location'), '/admin');
+  const update = admin.pool.calls.find((call) => call.sql.includes('UPDATE client_orders'));
+  assert.deepEqual(update.params, ['3', 'confirmed']);
 });

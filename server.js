@@ -39,6 +39,19 @@ async function start() {
   `);
   await pool.query('CREATE INDEX IF NOT EXISTS seller_offers_status_created_idx ON seller_offers (status, created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS seller_offers_seller_created_idx ON seller_offers (seller_id, created_at DESC)');
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS client_orders (
+      id BIGSERIAL PRIMARY KEY,
+      client_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      items JSONB NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'confirmed', 'rejected')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      reviewed_at TIMESTAMPTZ
+    )
+  `);
+  await pool.query('CREATE INDEX IF NOT EXISTS client_orders_status_created_idx ON client_orders (status, created_at DESC)');
+  await pool.query('CREATE INDEX IF NOT EXISTS client_orders_client_created_idx ON client_orders (client_id, created_at DESC)');
 
   const app = createApp({ pool, sessionSecret, production });
   const port = Number(process.env.PORT) || 3000;

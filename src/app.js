@@ -52,6 +52,11 @@ const COPY = {
     createAccountLink: 'Create an account', signInLink: 'Sign in', badCredentials: 'Email or password is incorrect.',
     badRegistration: 'Enter a valid email address and a password of at least 12 characters.',
     duplicateAccount: 'That account could not be created. If you have an account, sign in instead.',
+    cart: 'Cart', addToCart: 'Add to cart', cartTitle: 'Your order', cartEmpty: 'Your cart is empty.',
+    submitOrder: 'Submit order', remove: 'Remove', orderSubmitted: 'Your order was submitted and is waiting for admin confirmation.',
+    orders: 'Your orders', noOrders: 'You have not submitted any orders yet.',
+    pendingOrders: 'Pending orders', noPendingOrders: 'There are no orders waiting for confirmation.',
+    confirmOrder: 'Confirm', rejectOrder: 'Reject', orderConfirmed: 'Confirmed', orderRejected: 'Rejected',
     categoryAgriculture: 'Agriculture', categoryArts: 'Arts & crafts', categoryFood: 'Food',
     categoryHome: 'Home', categoryServices: 'Services', categoryTechnology: 'Technology', categoryOther: 'Other'
   },
@@ -202,6 +207,7 @@ function siteNavigation(language, { signedIn = false, admin = false } = {}) {
     <a href="/#contact">${escapeHtml(text(language, 'contact'))}</a>
     <a class="nav-highlight" href="/offers/new">${escapeHtml(text(language, 'postOffer'))}</a>
     ${admin ? `<a href="/admin">${escapeHtml(text(language, 'adminDashboard'))}</a>` : ''}
+    ${signedIn ? `<a href="/cart">${escapeHtml(text(language, 'cart'))}</a>` : ''}
     <a href="${signedIn ? '/account' : '/login'}">${escapeHtml(text(language, signedIn ? 'myAccount' : 'clientLogin'))}</a>
   </nav>`;
 }
@@ -317,10 +323,15 @@ function statusLabel(language, status) {
   return text(language, keys[status] || 'statusPending');
 }
 
-function offerCard(offer, language, { admin = false, csrfToken = '' } = {}) {
+function offerCard(offer, language, { admin = false, signedIn = false, csrfToken = '' } = {}) {
   const phone = String(offer.contact_phone || '').replace(/[^\d+]/g, '');
   const price = offer.price ? `<p class="offer-price"><span>${escapeHtml(text(language, 'offerPrice'))}</span>${escapeHtml(offer.price)}</p>` : '';
   const contact = phone ? `<a class="offer-contact" href="tel:${escapeHtml(phone)}">${escapeHtml(text(language, 'sellerContact'))}</a>` : '';
+  const cartAction = signedIn ? `<form class="cart-action" method="post" action="/cart/add">
+    <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
+    <input type="hidden" name="offerId" value="${escapeHtml(String(offer.id))}">
+    <button type="submit">${escapeHtml(text(language, 'addToCart'))}</button>
+  </form>` : '';
   const review = admin ? `<div class="offer-review">
     <form method="post" action="/admin/offers/${encodeURIComponent(String(offer.id))}/status">
       <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
@@ -333,7 +344,7 @@ function offerCard(offer, language, { admin = false, csrfToken = '' } = {}) {
     <h2>${escapeHtml(offer.title)}</h2>
     <p>${escapeHtml(offer.description)}</p>
     <p class="offer-location"><span>${escapeHtml(text(language, 'offerLocation'))}</span>${escapeHtml(offer.location)}</p>
-    ${price}${contact}${review}
+    ${price}${contact}${cartAction}${review}
   </article>`;
 }
 
@@ -341,8 +352,9 @@ function marketplacePage(req, offers, query) {
   const language = languageFor(req);
   const user = req.marketplaceUser;
   const admin = Boolean(user && req.isAdmin);
+  const csrfToken = csrfTokenFor(req);
   const cards = offers.length
-    ? offers.map((offer) => offerCard(offer, language)).join('')
+    ? offers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')
     : `<p class="empty-state">${escapeHtml(text(language, 'noOffers'))}</p>`;
   const searchValue = escapeHtml(query);
   return page(text(language, 'marketplaceTitle'), `<div class="site-page">
@@ -388,17 +400,60 @@ function sellerOfferPage(req, error = '') {
   </div>`, { bodyClass: 'site-body', language, returnTo: '/offers/new' });
 }
 
-function adminPage(req, pendingOffers) {
+function cartPage(req, items) {
+  const language = languageFor(req);
+  const csrfToken = csrfTokenFor(req);
+  const rows = items.length
+    ? `<ul class="account-offers">${items.map((item) => `<li>
+      <span><strong>${escapeHtml(item.title)}</strong><br>${escapeHtml(item.price || item.location)}</span>
+      <form method="post" action="/cart/remove">
+        <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
+        <input type="hidden" name="offerId" value="${escapeHtml(String(item.id))}">
+        <button class="secondary" type="submit">${escapeHtml(text(language, 'remove'))}</button>
+      </form>
+    </li>`).join('')}</ul>`
+    : `<p class="muted">${escapeHtml(text(language, 'cartEmpty'))}</p>`;
+  const submit = items.length ? `<form method="post" action="/cart/submit">
+    <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
+    <button type="submit">${escapeHtml(text(language, 'submitOrder'))}</button>
+  </form>` : '';
+  return page(text(language, 'cartTitle'), `<div class="site-page">
+    ${siteNavigation(language, { signedIn: true, admin: Boolean(req.isAdmin) })}
+    <section class="card account-card">
+      <p class="eyebrow">AUDIVA MARKETPLACE</p>
+      <h1>${escapeHtml(text(language, 'cartTitle'))}</h1>
+      ${rows}${submit}
+    </section>
+  </div>`, { bodyClass: 'site-body', language, returnTo: '/cart' });
+}
+
+function adminPage(req, pendingOffers, pendingOrders = []) {
   const language = languageFor(req);
   const csrfToken = csrfTokenFor(req);
   const cards = pendingOffers.length
     ? pendingOffers.map((offer) => offerCard(offer, language, { admin: true, csrfToken })).join('')
     : `<p class="empty-state">${escapeHtml(text(language, 'noPending'))}</p>`;
+  const orderCards = pendingOrders.length ? pendingOrders.map((order) => {
+    let items = [];
+    try { items = typeof order.items === 'string' ? JSON.parse(order.items) : order.items; } catch (_error) { items = []; }
+    const itemRows = items.map((item) => `<li><span>${escapeHtml(item.title)}</span><strong>${escapeHtml(item.price || item.location)}</strong></li>`).join('');
+    return `<article class="offer-card">
+      <div class="offer-card-heading"><span class="offer-category">Order #${escapeHtml(String(order.id))}</span></div>
+      <ul class="account-offers">${itemRows}</ul>
+      <form class="offer-review" method="post" action="/admin/orders/${encodeURIComponent(String(order.id))}/status">
+        <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
+        <button name="status" value="confirmed" type="submit">${escapeHtml(text(language, 'confirmOrder'))}</button>
+        <button class="secondary" name="status" value="rejected" type="submit">${escapeHtml(text(language, 'rejectOrder'))}</button>
+      </form>
+    </article>`;
+  }).join('') : `<p class="empty-state">${escapeHtml(text(language, 'noPendingOrders'))}</p>`;
   return page(text(language, 'adminTitle'), `<div class="site-page">
     ${siteNavigation(language, { signedIn: true, admin: true })}
     <section class="page-intro"><p class="eyebrow">AUDIVA / ADMIN</p><h1>${escapeHtml(text(language, 'adminTitle'))}</h1><p>${escapeHtml(text(language, 'adminIntro'))}</p></section>
     <h2 class="section-title">${escapeHtml(text(language, 'pendingOffers'))} <span>${pendingOffers.length}</span></h2>
     <section class="offer-grid">${cards}</section>
+    <h2 class="section-title">${escapeHtml(text(language, 'pendingOrders'))} <span>${pendingOrders.length}</span></h2>
+    <section class="offer-grid">${orderCards}</section>
   </div>`, { bodyClass: 'site-body', language, returnTo: '/admin' });
 }
 
@@ -537,6 +592,74 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
     res.send(marketplacePage(req, result.rows, query));
   }));
 
+  app.post('/cart/add', asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    if (!user) return res.redirect(303, '/login');
+    if (!csrfIsValid(req)) return res.status(403).send('Request expired.');
+    const offerId = /^\d{1,18}$/.test(req.body.offerId) ? req.body.offerId : '';
+    if (!offerId) return res.status(400).send('Invalid offer.');
+    const result = await pool.query(
+      "SELECT id FROM seller_offers WHERE id = $1 AND status = 'approved'",
+      [offerId]
+    );
+    if (!result.rows[0]) return res.status(404).send('Offer was not found or is not approved.');
+    const cart = Array.isArray(req.session.cart) ? req.session.cart : [];
+    if (!cart.includes(offerId)) cart.push(offerId);
+    req.session.cart = cart;
+    await saveSession(req);
+    res.redirect(303, '/cart');
+  }));
+
+  app.get('/cart', asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    if (!user) return res.redirect(303, '/login');
+    const cart = Array.isArray(req.session.cart) ? req.session.cart : [];
+    if (!cart.length) return res.send(cartPage(req, []));
+    const result = await pool.query(
+      "SELECT id, title, price, location FROM seller_offers WHERE status = 'approved' AND id = ANY($1::bigint[])",
+      [cart.map((id) => Number(id))]
+    );
+    res.send(cartPage(req, result.rows));
+  }));
+
+  app.post('/cart/remove', asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    if (!user) return res.redirect(303, '/login');
+    if (!csrfIsValid(req)) return res.status(403).send('Request expired.');
+    const offerId = typeof req.body.offerId === 'string' ? req.body.offerId : '';
+    req.session.cart = (Array.isArray(req.session.cart) ? req.session.cart : []).filter((id) => id !== offerId);
+    await saveSession(req);
+    res.redirect(303, '/cart');
+  }));
+
+  app.post('/cart/submit', asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    if (!user) return res.redirect(303, '/login');
+    if (!csrfIsValid(req)) return res.status(403).send('Request expired.');
+    const cart = Array.isArray(req.session.cart) ? req.session.cart : [];
+    if (!cart.length) return res.redirect(303, '/cart');
+    const result = await pool.query(
+      "SELECT id, title, description, price, location, contact_phone FROM seller_offers WHERE status = 'approved' AND id = ANY($1::bigint[])",
+      [cart.map((id) => Number(id))]
+    );
+    if (!result.rows.length) return res.redirect(303, '/cart');
+    const items = result.rows.map((item) => ({
+      offerId: item.id,
+      title: item.title,
+      description: item.description,
+      price: item.price,
+      location: item.location,
+      contactPhone: item.contact_phone
+    }));
+    await pool.query(
+      'INSERT INTO client_orders (client_id, items) VALUES ($1, $2::jsonb)',
+      [user.id, JSON.stringify(items)]
+    );
+    req.session.cart = [];
+    await saveSession(req);
+    res.redirect(303, '/account?order=submitted');
+  }));
+
   app.get('/offers/new', asyncRoute(async (req, res) => {
     const user = await attachUser(req);
     if (!user) {
@@ -594,7 +717,14 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
       ORDER BY created_at ASC
       LIMIT 100
     `);
-    res.send(adminPage(req, result.rows));
+    const orders = await pool.query(`
+      SELECT id, items, status
+      FROM client_orders
+      WHERE status = 'pending'
+      ORDER BY created_at ASC
+      LIMIT 100
+    `);
+    res.send(adminPage(req, result.rows, orders.rows));
   }));
 
   app.post('/admin/offers/:id/status', asyncRoute(async (req, res) => {
@@ -622,6 +752,26 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
     if (!result.rows[0]) {
       return res.status(404).send('Offer was not found or has already been reviewed.');
     }
+    res.redirect(303, '/admin');
+  }));
+
+  app.post('/admin/orders/:id/status', asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    if (!user) return res.redirect(303, '/login');
+    if (!req.isAdmin) return res.status(403).send('Forbidden.');
+    if (!csrfIsValid(req)) return res.status(403).send('Request expired.');
+    const orderId = /^\d{1,18}$/.test(req.params.id) ? req.params.id : '';
+    const status = req.body.status;
+    if (!orderId || !['confirmed', 'rejected'].includes(status)) {
+      return res.status(400).send('Invalid order review.');
+    }
+    const result = await pool.query(`
+      UPDATE client_orders
+      SET status = $2, reviewed_at = NOW()
+      WHERE id = $1 AND status = 'pending'
+      RETURNING id
+    `, [orderId, status]);
+    if (!result.rows[0]) return res.status(404).send('Order was not found or has already been reviewed.');
     res.redirect(303, '/admin');
   }));
 
@@ -714,6 +864,10 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
       'SELECT title, status FROM seller_offers WHERE seller_id = $1 ORDER BY created_at DESC LIMIT 50',
       [user.id]
     );
+    const orders = await pool.query(
+      'SELECT id, items, status FROM client_orders WHERE client_id = $1 ORDER BY created_at DESC LIMIT 50',
+      [user.id]
+    );
     const language = languageFor(req);
     req.marketplaceUser = user;
     req.isAdmin = authorizedAdmins.has(normalizeEmail(user.email));
@@ -721,6 +875,16 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
       ? `<ul class="account-offers">${offers.rows.map((offer) => `<li><span>${escapeHtml(offer.title)}</span><strong class="status-${escapeHtml(offer.status)}">${escapeHtml(statusLabel(language, offer.status))}</strong></li>`).join('')}</ul>`
       : `<p class="muted">${escapeHtml(text(language, 'noAccountOffers'))}</p>`;
     const submitted = req.query.offer === 'submitted' ? `<p class="success-note" role="status">${escapeHtml(text(language, 'offerSaved'))}</p>` : '';
+    const orderSubmitted = req.query.order === 'submitted' ? `<p class="success-note" role="status">${escapeHtml(text(language, 'orderSubmitted'))}</p>` : '';
+    const orderRows = orders.rows.length
+      ? `<ul class="account-offers">${orders.rows.map((order) => {
+          let items = [];
+          try { items = typeof order.items === 'string' ? JSON.parse(order.items) : order.items; } catch (_error) { items = []; }
+          const titles = items.map((item) => item.title).join(', ');
+          const status = order.status === 'confirmed' ? text(language, 'orderConfirmed') : order.status === 'rejected' ? text(language, 'orderRejected') : text(language, 'statusPending');
+          return `<li><span>Order #${escapeHtml(String(order.id))}: ${escapeHtml(titles)}</span><strong class="status-${escapeHtml(order.status)}">${escapeHtml(status)}</strong></li>`;
+        }).join('')}</ul>`
+      : `<p class="muted">${escapeHtml(text(language, 'noOrders'))}</p>`;
     res.send(page(text(language, 'accountTitle'), `<div class="site-page">
       ${siteNavigation(language, { signedIn: true, admin: req.isAdmin })}
       <section class="card account-card">
@@ -728,9 +892,13 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
         <h1>${escapeHtml(text(language, 'accountTitle'))}</h1>
         <p class="muted">${escapeHtml(text(language, 'accountSignedIn'))} <strong>${escapeHtml(user.email)}</strong></p>
         ${submitted}
+        ${orderSubmitted}
         <a class="landing-button" href="/offers/new">${escapeHtml(text(language, 'postOffer'))}</a>
+        <a class="landing-button" href="/cart">${escapeHtml(text(language, 'cart'))}</a>
         <h2 class="section-title">${escapeHtml(text(language, 'accountOffers'))}</h2>
         ${offerRows}
+        <h2 class="section-title">${escapeHtml(text(language, 'orders'))}</h2>
+        ${orderRows}
         <form method="post" action="/logout">
           <input type="hidden" name="_csrf" value="${escapeHtml(csrfTokenFor(req))}">
           <button class="secondary" type="submit">${escapeHtml(text(language, 'signOut'))}</button>

@@ -16,6 +16,8 @@ The app creates its database tables on startup. The homepage at `/` introduces
 AUDIVA's services and contact information. The marketplace at `/marketplace`
 shows approved seller offers. Signed-in users can submit offers for review;
 offers are not public until an administrator approves them.
+Signed-in clients can add approved offers to a cart and submit an order.
+Administrators can confirm or reject pending client orders in `/admin`.
 
 Set `ADMIN_EMAILS` to a comma-separated list of administrator email addresses.
 Each administrator must create an account using an allowlisted address. Admins
