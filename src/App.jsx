@@ -3,12 +3,42 @@ import { api } from './api.js';
 
 const categories = ['All Categories', 'Agriculture', 'Arts & crafts', 'Food', 'Home', 'Services', 'Technology', 'Other'];
 const services = [
-  ['Social Media Management', 'Build an active community with thoughtful content and consistent publishing.'],
-  ['Branding & Creative Design', 'Create a distinctive visual identity that makes your business memorable.'],
-  ['Photography & Videography', 'Showcase your products, people, and story with professional visuals.'],
-  ['Digital Advertising', 'Reach the right people with focused campaigns designed for results.'],
-  ['Marketing Strategy & Consulting', 'Get a practical plan, clear goals, and measurable next steps.'],
-  ['Influencer & Brand Partnerships', 'Connect with relevant creators and trusted local partners.']
+  {
+    title: 'Social Media Management',
+    description: 'Build an active community with thoughtful content and consistent publishing.',
+    image: '/images/services/social-media.jpg',
+    imageAlt: 'Video play icon representing social media content'
+  },
+  {
+    title: 'Branding & Creative Design',
+    description: 'Create a distinctive visual identity that makes your business memorable.',
+    image: '/images/services/branding.jpg',
+    imageAlt: 'Designer reviewing a visual concept on a laptop and phone'
+  },
+  {
+    title: 'Photography & Videography',
+    description: 'Showcase your products, people, and story with professional visuals.',
+    image: '/images/services/photography.jpg',
+    imageAlt: 'Camera and lenses ready for a photo shoot'
+  },
+  {
+    title: 'Digital Advertising',
+    description: 'Reach the right people with focused campaigns designed for results.',
+    image: '/images/services/digital-advertising.jpg',
+    imageAlt: 'Laptop displaying a digital analytics dashboard'
+  },
+  {
+    title: 'Marketing Strategy & Consulting',
+    description: 'Get a practical plan, clear goals, and measurable next steps.',
+    image: '/images/services/marketing-strategy.jpg',
+    imageAlt: 'Team planning a marketing strategy together'
+  },
+  {
+    title: 'Influencer & Brand Partnerships',
+    description: 'Connect with relevant creators and trusted local partners.',
+    image: '/images/services/partnerships.jpg',
+    imageAlt: 'Creative team collaborating around a table'
+  }
 ];
 
 const translations = {
@@ -381,10 +411,16 @@ function App() {
             <p>Be seen, be heard, and be remembered. We help your brand connect with its audience through strategy, visibility, and growth.</p>
           </div>
           <div className="service-grid">
-            {services.map(([title, description], index) => (
+            {services.map(({ title, description, image, imageAlt }, index) => (
               <article className="service-card" key={title}>
-                <span className="service-number">{String(index + 1).padStart(2, '0')}</span>
-                <h3>{title}</h3><p>{description}</p>
+                <div className="service-image">
+                  <img src={image} alt={imageAlt} loading="lazy" decoding="async" />
+                </div>
+                <div className="service-copy">
+                  <span className="service-number">{String(index + 1).padStart(2, '0')}</span>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </div>
               </article>
             ))}
           </div>

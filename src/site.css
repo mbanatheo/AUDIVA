@@ -5,7 +5,7 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --ink: #141414;
-  --muted: #656565;
+  --muted: #333;
   --gold: #f5d960;
   --pale-gold: #fff5cd;
   --line: #e7e2d4;
@@ -106,7 +106,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .button:hover { transform: translateY(-1px); box-shadow: 3px 4px 0 var(--ink); }
 .button:disabled { cursor: wait; opacity: .6; transform: none; box-shadow: none; }
 .button-accent { border-color: #dfc147; background: var(--pale-gold); }
-.button-dark { border-color: var(--ink); background: var(--ink); color: #fff; }
+.button-dark { border-color: #dfc147; background: var(--gold); color: var(--ink); }
 .button-outline { background: #fff; }
 .button-full { width: 100%; margin-top: 18px; }
 
@@ -174,27 +174,28 @@ main {
   gap: clamp(30px, 6vw, 82px);
   overflow: hidden;
   border-radius: 26px;
-  background: var(--ink);
-  color: #fff;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
 }
 
 .hero-copy { position: relative; z-index: 1; }
 
 .eyebrow {
   display: inline-block;
-  color: #9c7b00;
+  color: var(--ink);
   font-size: .68rem;
   font-weight: 850;
   letter-spacing: .13em;
   line-height: 1.5;
 }
 
-.hero .eyebrow { padding: 7px 12px; border-radius: 999px; background: var(--pale-gold); color: var(--ink); }
+.hero .eyebrow { padding: 7px 12px; border-radius: 999px; background: var(--gold); color: var(--ink); }
 
 .hero h1 {
   max-width: 690px;
   margin: 24px 0 18px;
-  color: #fff;
+  color: var(--ink);
   font-size: clamp(2.6rem, 6.3vw, 5.2rem);
   line-height: .99;
   letter-spacing: -.06em;
@@ -203,7 +204,7 @@ main {
 .hero-copy > p {
   max-width: 620px;
   margin: 0;
-  color: rgba(255,255,255,.82);
+  color: var(--muted);
   font-size: clamp(1rem, 1.45vw, 1.14rem);
   line-height: 1.75;
 }
@@ -230,7 +231,7 @@ main {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 20px;
-  color: rgba(255,255,255,.76);
+  color: var(--ink);
   font-size: .76rem;
 }
 
@@ -245,7 +246,7 @@ main {
   justify-content: space-between;
   overflow: hidden;
   border-radius: 20px;
-  background: var(--gold);
+  background: var(--pale-gold);
   color: var(--ink);
 }
 
@@ -284,8 +285,8 @@ main {
 }
 
 .service-card {
-  min-height: 195px;
-  padding: 23px;
+  min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 15px;
   background: #fff;
@@ -293,12 +294,16 @@ main {
 }
 
 .service-card:hover { transform: translateY(-3px); box-shadow: 4px 5px 0 #f1e2a5; }
-.service-number { color: #92770c; font-size: .72rem; font-weight: 900; letter-spacing: .1em; }
-.service-card h3 { margin: 24px 0 8px; font-size: 1.08rem; }
+.service-image { aspect-ratio: 16 / 9; overflow: hidden; background: var(--pale-gold); }
+.service-image img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform .25s ease; }
+.service-card:hover .service-image img { transform: scale(1.04); }
+.service-copy { padding: 19px 22px 23px; }
+.service-number { color: var(--ink); font-size: .72rem; font-weight: 900; letter-spacing: .1em; }
+.service-card h3 { margin: 10px 0 8px; font-size: 1.08rem; }
 .service-card p { margin: 0; color: var(--muted); font-size: .89rem; line-height: 1.65; }
 
 .category-row { margin-bottom: 22px; display: flex; flex-wrap: wrap; gap: 9px; }
-.category-chip { min-height: 37px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #454545; font-size: .8rem; font-weight: 700; }
+.category-chip { min-height: 37px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: .8rem; font-weight: 700; }
 .category-chip:hover, .category-chip.active { border-color: #dfc147; background: var(--pale-gold); color: var(--ink); }
 
 .offer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -324,7 +329,9 @@ main {
   grid-template-columns: 1fr 1fr;
   gap: clamp(28px, 7vw, 90px);
   border-radius: 22px;
-  background: var(--pale-gold);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--gold);
+  background: #fff;
 }
 
 .contact-section h2 { max-width: 480px; }
@@ -466,8 +473,7 @@ main {
   .marketplace-section { padding-bottom: 65px; }
   .section-heading h2, .contact-section h2 { font-size: 2.3rem; }
   .service-grid, .offer-grid { grid-template-columns: 1fr; }
-  .service-card { min-height: 0; }
-  .service-card h3 { margin-top: 17px; }
+  .service-copy { padding: 17px 18px 20px; }
   .contact-section { margin-bottom: 48px; gap: 18px; padding: 25px 20px; }
   .site-footer { align-items: flex-start; flex-direction: column; gap: 12px; padding: 20px 16px; }
   .social-links { gap: 17px; }
