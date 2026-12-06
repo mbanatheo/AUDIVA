@@ -1,10 +1,12 @@
+require('dotenv').config();
+
 const { Pool } = require('pg');
 const { createApp } = require('./src/app');
 
 const production = process.env.NODE_ENV === 'production';
 const sessionSecret = process.env.SESSION_SECRET;
 if (!process.env.DATABASE_URL) {
-  throw new Error('DATABASE_URL is required.');
+  throw new Error('DATABASE_URL is required. Set it in .env or the process environment.');
 }
 
 const pool = new Pool({

@@ -9,9 +9,11 @@ accounts, offers, orders, and sessions are stored in PostgreSQL.
 Use Node.js 20 or newer and a PostgreSQL database.
 
 1. Install dependencies with `npm ci`.
-2. Set `DATABASE_URL` to your PostgreSQL connection string.
-3. Set `SESSION_SECRET` to a random secret of at least 32 bytes.
-4. Run `npm start` for the Express backend.
+2. Create a local PostgreSQL database named `audiva_dev`.
+3. Copy `.env.example` to `.env` and set your local database password and a
+   random `SESSION_SECRET` of at least 32 bytes. Keep `.env` private; it is
+   ignored by Git.
+4. Run `npm start` for the Express backend; it loads settings from `.env`.
 5. In another terminal, run `npm run dev` for the Vite frontend.
 
 The app creates its database tables on startup. The homepage at `/` introduces
