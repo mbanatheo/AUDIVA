@@ -1,7 +1,8 @@
 # AUDIVA
 
-AUDIVA is a multilingual marketing website and member portal with a moderated
-seller marketplace. User accounts, offers, and sessions are stored in PostgreSQL.
+AUDIVA is a multilingual Vite/React marketing site and Express member portal
+with a moderated seller marketplace and client order confirmation. User
+accounts, offers, orders, and sessions are stored in PostgreSQL.
 
 ## Local development
 
@@ -10,7 +11,8 @@ Use Node.js 20 or newer and a PostgreSQL database.
 1. Install dependencies with `npm ci`.
 2. Set `DATABASE_URL` to your PostgreSQL connection string.
 3. Set `SESSION_SECRET` to a random secret of at least 32 bytes.
-4. Run `npm start`.
+4. Run `npm start` for the Express backend.
+5. In another terminal, run `npm run dev` for the Vite frontend.
 
 The app creates its database tables on startup. The homepage at `/` introduces
 AUDIVA's services and contact information. The marketplace at `/marketplace`
@@ -42,3 +44,17 @@ requires HTTPS in production and uses the internal database connection.
 
 The current free Render Postgres instance is for testing only and expires
 January 4, 2027. Upgrade it before using it for persistent customer accounts.
+
+## Vercel frontend
+
+The Vercel project builds the React frontend with `npm run build` (or
+`vite build`) and publishes the generated `dist/` directory. `vercel.json`
+rewrites `/api/*` requests to the Render backend so session cookies remain
+first-party on the Vercel domain. Update its destination if the Render service
+URL changes.
+
+The Render backend must allow the production Vercel origin in `CORS_ORIGINS`.
+Set `ADMIN_EMAILS` on Render to the administrator email addresses; those users
+must register before they can confirm orders or review seller offers. Client
+sign-in uses secure cross-site session cookies between the Vercel frontend and
+Render API.

@@ -491,7 +491,7 @@ function asyncRoute(handler) {
   return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 }
 
-function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 'production', adminEmails = process.env.ADMIN_EMAILS }) {
+function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 'production', adminEmails = process.env.ADMIN_EMAILS, corsOrigins = process.env.CORS_ORIGINS }) {
   if (!pool || typeof pool.query !== 'function') {
     throw new Error('A PostgreSQL pool is required.');
   }
@@ -502,6 +502,11 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
   const app = express();
   const dummyPasswordHash = hashPassword(randomBytes(32).toString('base64url'));
   const authorizedAdmins = new Set(String(adminEmails || '').split(',').map(normalizeEmail).filter(Boolean));
+  const allowedOrigins = new Set(String(corsOrigins || '').split(',').map((origin) => origin.trim()).filter(Boolean));
+  if (!production) {
+    allowedOrigins.add('http://localhost:5173');
+    allowedOrigins.add('http://127.0.0.1:5173');
+  }
   const sessionStore = new PgSessionStore({
     pool,
     tableName: 'user_sessions',
@@ -513,6 +518,24 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
     app.set('trust proxy', 1);
   }
   app.use(helmet());
+  app.use('/api', (req, res, next) => {
+    const origin = req.get('Origin');
+    if (origin && !allowedOrigins.has(origin)) {
+      return res.status(403).json({ error: 'Origin not allowed.' });
+    }
+    if (origin) {
+      res.set('Access-Control-Allow-Origin', origin);
+      res.set('Access-Control-Allow-Credentials', 'true');
+      res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.set('Access-Control-Allow-Headers', 'Content-Type');
+      res.vary('Origin');
+    }
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(204);
+    }
+    next();
+  });
+  app.use(express.json({ limit: '10kb' }));
   app.use(express.urlencoded({ extended: false, limit: '10kb' }));
   app.use(session({
     name: 'audiva.sid',
@@ -552,9 +575,278 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
     return user;
   }
 
+  async function requireApiUser(req, res) {
+    const user = await attachUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Sign in to continue.' });
+      return null;
+    }
+    return user;
+  }
+
   app.get('/healthz', asyncRoute(async (_req, res) => {
     await pool.query('SELECT 1');
     res.status(200).json({ status: 'ok' });
+  }));
+
+  app.get('/api/session', asyncRoute(async (req, res) => {
+    const user = await attachUser(req);
+    res.json({
+      user: user ? {
+        id: String(user.id),
+        email: user.email,
+        isAdmin: req.isAdmin
+      } : null,
+      csrfToken: csrfTokenFor(req)
+    });
+  }));
+
+  app.get('/api/offers', asyncRoute(async (req, res) => {
+    const query = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+    const result = await pool.query(`
+      SELECT id, title, description, category, price, location, contact_phone
+      FROM seller_offers
+      WHERE status = 'approved'
+        AND ($1 = '' OR title ILIKE $2 OR description ILIKE $2 OR category ILIKE $2 OR location ILIKE $2)
+      ORDER BY created_at DESC
+      LIMIT 60
+    `, [query, `%${query}%`]);
+    res.json({ offers: result.rows });
+  }));
+
+  app.post('/api/offers', offerLimiter, asyncRoute(async (req, res) => {
+    const user = await requireApiUser(req, res);
+    if (!user) return;
+    if (!csrfIsValid(req)) {
+      return res.status(403).json({ error: 'Request expired. Refresh the page and try again.' });
+    }
+    const body = req.body || {};
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const description = typeof body.description === 'string' ? body.description.trim() : '';
+    const category = typeof body.category === 'string' ? body.category : '';
+    const price = typeof body.price === 'string' ? body.price.trim() : '';
+    const location = typeof body.location === 'string' ? body.location.trim() : '';
+    const contactPhone = typeof body.contactPhone === 'string' ? body.contactPhone.trim() : '';
+    const phoneDigits = contactPhone.replace(/\D/g, '');
+    const valid = title.length >= 3 && title.length <= 100
+      && description.length >= 20 && description.length <= 2000
+      && OFFER_CATEGORIES.includes(category)
+      && price.length <= 80
+      && location.length >= 2 && location.length <= 120
+      && contactPhone.length <= 25 && phoneDigits.length >= 7 && /^[+\d][\d ().-]{5,24}$/.test(contactPhone);
+    if (!valid) {
+      return res.status(400).json({ error: 'Check the title, description, category, location, and phone number.' });
+    }
+    const result = await pool.query(`
+      INSERT INTO seller_offers (seller_id, title, description, category, price, location, contact_phone)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      RETURNING id, title, status
+    `, [user.id, title, description, category, price, location, contactPhone]);
+    res.status(201).json({ offer: result.rows[0] });
+  }));
+
+  app.post('/api/auth/register', authLimiter, asyncRoute(async (req, res) => {
+    const body = req.body || {};
+    const email = normalizeEmail(body.email);
+    const password = body.password;
+    if (!isValidEmail(email) || typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password, 'utf8') > 1024) {
+      return res.status(400).json({ error: 'Enter a valid email address and a password of at least 12 characters.' });
+    }
+    if (!csrfIsValid(req)) {
+      return res.status(403).json({ error: 'Request expired. Refresh the page and try again.' });
+    }
+
+    const passwordHash = await hashPassword(password);
+    let result;
+    try {
+      result = await pool.query(
+        'INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email',
+        [email, passwordHash]
+      );
+    } catch (error) {
+      if (error.code === '23505') {
+        return res.status(400).json({ error: 'That account could not be created. Try signing in instead.' });
+      }
+      throw error;
+    }
+
+    await regenerateSession(req);
+    req.session.userId = result.rows[0].id;
+    req.session.csrfToken = randomBytes(32).toString('hex');
+    await saveSession(req);
+    const user = result.rows[0];
+    res.status(201).json({
+      user: { id: String(user.id), email: user.email, isAdmin: authorizedAdmins.has(normalizeEmail(user.email)) },
+      csrfToken: req.session.csrfToken
+    });
+  }));
+
+  app.post('/api/auth/login', authLimiter, asyncRoute(async (req, res) => {
+    const body = req.body || {};
+    const email = normalizeEmail(body.email);
+    const password = body.password;
+    if (!isValidEmail(email) || typeof password !== 'string' || Buffer.byteLength(password, 'utf8') > 1024) {
+      return res.status(400).json({ error: 'Email or password is incorrect.' });
+    }
+    if (!csrfIsValid(req)) {
+      return res.status(403).json({ error: 'Request expired. Refresh the page and try again.' });
+    }
+
+    const result = await pool.query('SELECT id, email, password_hash FROM users WHERE email = $1', [email]);
+    const user = result.rows[0];
+    const passwordHash = user ? user.password_hash : await dummyPasswordHash;
+    const passwordMatches = await verifyPassword(password, passwordHash);
+    if (!user || !passwordMatches) {
+      return res.status(401).json({ error: 'Email or password is incorrect.' });
+    }
+
+    await regenerateSession(req);
+    req.session.userId = user.id;
+    req.session.csrfToken = randomBytes(32).toString('hex');
+    await saveSession(req);
+    res.json({
+      user: { id: String(user.id), email: user.email, isAdmin: authorizedAdmins.has(normalizeEmail(user.email)) },
+      csrfToken: req.session.csrfToken
+    });
+  }));
+
+  app.post('/api/auth/logout', asyncRoute(async (req, res) => {
+    if (!csrfIsValid(req)) {
+      return res.status(403).json({ error: 'Request expired. Refresh the page and try again.' });
+    }
+    await new Promise((resolve, reject) => {
+      req.session.destroy((error) => error ? reject(error) : resolve());
+    });
+    res.clearCookie('audiva.sid', {
+      httpOnly: true,
+      secure: production,
+      sameSite: 'lax'
+    });
+    res.json({ ok: true });
+  }));
+
+  app.get('/api/orders', asyncRoute(async (req, res) => {
+    const user = await requireApiUser(req, res);
+    if (!user) return;
+    const result = await pool.query(
+      'SELECT id, items, status, created_at FROM client_orders WHERE client_id = $1 ORDER BY created_at DESC LIMIT 50',
+      [user.id]
+    );
+    res.json({ orders: result.rows });
+  }));
+
+  app.post('/api/orders', offerLimiter, asyncRoute(async (req, res) => {
+    const user = await requireApiUser(req, res);
+    if (!user) return;
+    if (!csrfIsValid(req)) {
+      return res.status(403).json({ error: 'Request expired. Refresh the page and try again.' });
+    }
+    const offerIds = Array.isArray(req.body && req.body.offerIds) ? [...new Set(req.body.offerIds)] : [];
+    if (!offerIds.length || offerIds.length > 20 || offerIds.some((id) => typeof id !== 'string' || !/^\d{1,18}$/.test(id))) {
+      return res.status(400).json({ error: 'Select between 1 and 20 valid offers.' });
+    }
+
+    const offers = await pool.query(`
+      SELECT id, title, description, price, location, contact_phone
+      FROM seller_offers
+      WHERE status = 'approved' AND id = ANY($1::bigint[])
+      ORDER BY created_at DESC
+    `, [offerIds]);
+    if (offers.rows.length !== offerIds.length) {
+      return res.status(400).json({ error: 'One or more offers are no longer available. Refresh and try again.' });
+    }
+    const items = offers.rows.map((offer) => ({
+      offerId: String(offer.id),
+      title: offer.title,
+      description: offer.description,
+      price: offer.price,
+      location: offer.location,
+      contactPhone: offer.contact_phone
+    }));
+    const result = await pool.query(
+      'INSERT INTO client_orders (client_id, items) VALUES ($1, $2::jsonb) RETURNING id, items, status, created_at',
+      [user.id, JSON.stringify(items)]
+    );
+    res.status(201).json({ order: result.rows[0] });
+  }));
+
+  app.get('/api/admin/orders', asyncRoute(async (req, res) => {
+    const user = await requireApiUser(req, res);
+    if (!user) return;
+    if (!req.isAdmin) return res.status(403).json({ error: 'Administrator access is required.' });
+    const result = await pool.query(`
+      SELECT orders.id, orders.client_id, users.email AS client_email, orders.items, orders.status, orders.created_at
+      FROM client_orders AS orders
+      JOIN users ON users.id = orders.client_id
+      WHERE orders.status = 'pending'
+      ORDER BY orders.created_at ASC
+      LIMIT 100
+    `);
+    res.json({ orders: result.rows });
+  }));
+
+  app.get('/api/admin/offers', asyncRoute(async (req, res) => {
+    const user = await requireApiUser(req, res);
+    if (!user) return;
+    if (!req.isAdmin) return res.status(403).json({ error: 'Administrator access is required.' });
+    const result = await pool.query(`
+      SELECT offers.id, offers.title, offers.description, offers.category, offers.price,
+        offers.location, offers.contact_phone, offers.status, users.email AS seller_email
+      FROM seller_offers AS offers
+      JOIN users ON users.id = offers.seller_id
+      WHERE offers.status = 'pending'
+      ORDER BY offers.created_at ASC
+      LIMIT 100
+    `);
+    res.json({ offers: result.rows });
+  }));
+
+  app.post('/api/admin/offers/:id/status', asyncRoute(async (req, res) => {
+    const user = await requireApiUser(req, res);
+    if (!user) return;
+    if (!req.isAdmin) return res.status(403).json({ error: 'Administrator access is required.' });
+    if (!csrfIsValid(req)) {
+      return res.status(403).json({ error: 'Request expired. Refresh the page and try again.' });
+    }
+    const offerId = /^\d{1,18}$/.test(req.params.id) ? req.params.id : '';
+    const status = req.body && req.body.status;
+    if (!offerId || !['approved', 'rejected'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid offer review.' });
+    }
+    const result = await pool.query(`
+      UPDATE seller_offers
+      SET status = $2, reviewed_at = NOW()
+      WHERE id = $1 AND status = 'pending'
+      RETURNING id, status
+    `, [offerId, status]);
+    if (!result.rows[0]) {
+      return res.status(404).json({ error: 'Offer was not found or has already been reviewed.' });
+    }
+    res.json({ offer: result.rows[0] });
+  }));
+
+  app.post('/api/admin/orders/:id/status', asyncRoute(async (req, res) => {
+    const user = await requireApiUser(req, res);
+    if (!user) return;
+    if (!req.isAdmin) return res.status(403).json({ error: 'Administrator access is required.' });
+    if (!csrfIsValid(req)) {
+      return res.status(403).json({ error: 'Request expired. Refresh the page and try again.' });
+    }
+    const orderId = /^\d{1,18}$/.test(req.params.id) ? req.params.id : '';
+    const status = req.body && req.body.status;
+    if (!orderId || !['confirmed', 'rejected'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid order review.' });
+    }
+    const result = await pool.query(`
+      UPDATE client_orders
+      SET status = $2, reviewed_at = NOW()
+      WHERE id = $1 AND status = 'pending'
+      RETURNING id, status
+    `, [orderId, status]);
+    if (!result.rows[0]) {
+      return res.status(404).json({ error: 'Order was not found or has already been reviewed.' });
+    }
+    res.json({ order: result.rows[0] });
   }));
 
   app.get('/language/:language', asyncRoute(async (req, res) => {
@@ -918,15 +1210,21 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
     res.redirect(303, '/login');
   }));
 
-  app.use((_req, res) => {
+  app.use((req, res) => {
+    if (req.path.startsWith('/api/')) {
+      return res.status(404).json({ error: 'API route not found.' });
+    }
     res.status(404).send(page('Not found', '<section class="card"><h1>Page not found</h1><p class="muted">The page you requested does not exist.</p><a class="button-link" href="/">Go to AUDIVA</a></section>'));
   });
 
-  app.use((error, _req, res, next) => {
+  app.use((error, req, res, next) => {
     if (res.headersSent) {
       return next(error);
     }
     console.error('Request failed', { message: error.message, code: error.code });
+    if (req.path.startsWith('/api/')) {
+      return res.status(500).json({ error: 'The request could not be completed. Please try again.' });
+    }
     res.status(500).send(page('Error', '<section class="card"><h1>Something went wrong</h1><p class="muted">Please try again shortly.</p></section>'));
   });
 

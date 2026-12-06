@@ -5,12 +5,13 @@ const { createApp } = require('../src/app');
 
 const SESSION_SECRET = 'test-session-secret-with-more-than-thirty-two-bytes';
 
-async function startTestServer(t, pool) {
+async function startTestServer(t, pool, { production = false, corsOrigins } = {}) {
   const app = createApp({
     pool,
     sessionSecret: SESSION_SECRET,
-    production: false,
-    adminEmails: 'admin@example.com'
+    production,
+    adminEmails: 'admin@example.com',
+    corsOrigins
   });
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
@@ -63,7 +64,7 @@ function authenticatedPool(user, offers = [], cart = []) {
   };
   const signature = createHmac('sha256', SESSION_SECRET).update(sessionId).digest('base64').replace(/=+$/, '');
   const cookie = `audiva.sid=${encodeURIComponent(`s:${sessionId}.${signature}`)}`;
-  return { pool, cookie };
+  return { pool, cookie, sessionData };
 }
 
 test('homepage links to the marketplace, seller offers, and client login', async (t) => {
@@ -264,4 +265,101 @@ test('clients submit cart orders and admins confirm them', async (t) => {
   assert.equal(review.headers.get('location'), '/admin');
   const update = admin.pool.calls.find((call) => call.sql.includes('UPDATE client_orders'));
   assert.deepEqual(update.params, ['3', 'confirmed']);
+});
+
+test('JSON API supports the Vite client order and admin review flow', async (t) => {
+  const offer = {
+    id: '7',
+    title: 'Seasonal coffee',
+    description: 'Locally grown coffee beans harvested this season.',
+    category: 'Food',
+    price: 'RWF 5,000',
+    location: 'Kigali',
+    contact_phone: '+250 781 357 833'
+  };
+  const client = authenticatedPool({ id: 12, email: 'client@example.com' });
+  client.pool.query = async (sql, params = []) => {
+    client.pool.calls.push({ sql, params });
+    if (sql.includes('SELECT sess FROM')) return { rows: [{ sess: client.sessionData }] };
+    if (sql.includes('SELECT id, email FROM users')) return { rows: [{ id: 12, email: 'client@example.com' }] };
+    if (sql.includes('FROM seller_offers') && sql.includes("status = 'approved'")) return { rows: [offer] };
+    if (sql.includes('INSERT INTO client_orders')) {
+      return { rows: [{ id: '3', items: JSON.parse(params[1]), status: 'pending', created_at: new Date().toISOString() }] };
+    }
+    return { rows: [] };
+  };
+  const clientUrl = await startTestServer(t, client.pool);
+  const origin = 'http://localhost:5173';
+  const session = await fetch(`${clientUrl}/api/session`, {
+    headers: { Cookie: client.cookie, Origin: origin }
+  });
+  assert.equal(session.status, 200);
+  assert.equal(session.headers.get('access-control-allow-origin'), origin);
+  const sessionBody = await session.json();
+  assert.equal(sessionBody.user.email, 'client@example.com');
+  assert.equal(sessionBody.csrfToken, 'test-csrf-token');
+
+  const orderResponse = await fetch(`${clientUrl}/api/orders`, {
+    method: 'POST',
+    headers: {
+      Cookie: client.cookie,
+      Origin: origin,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ _csrf: sessionBody.csrfToken, offerIds: ['7'] })
+  });
+  assert.equal(orderResponse.status, 201);
+  assert.equal((await orderResponse.json()).order.status, 'pending');
+  const orderInsert = client.pool.calls.find((call) => call.sql.includes('INSERT INTO client_orders'));
+  assert.equal(orderInsert.params[0], 12);
+  assert.match(orderInsert.params[1], /Seasonal coffee/);
+
+  const admin = authenticatedPool({ id: 1, email: 'admin@example.com' });
+  admin.pool.query = async (sql, params = []) => {
+    admin.pool.calls.push({ sql, params });
+    if (sql.includes('SELECT sess FROM')) return { rows: [{ sess: admin.sessionData }] };
+    if (sql.includes('SELECT id, email FROM users')) return { rows: [{ id: 1, email: 'admin@example.com' }] };
+    if (sql.includes('UPDATE client_orders')) return { rows: [{ id: '3', status: 'confirmed' }] };
+    return { rows: [] };
+  };
+  const adminUrl = await startTestServer(t, admin.pool);
+  const review = await fetch(`${adminUrl}/api/admin/orders/3/status`, {
+    method: 'POST',
+    headers: {
+      Cookie: admin.cookie,
+      Origin: origin,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ _csrf: admin.sessionData.csrfToken, status: 'confirmed' })
+  });
+  assert.equal(review.status, 200);
+  assert.deepEqual(admin.pool.calls.find((call) => call.sql.includes('UPDATE client_orders')).params, ['3', 'confirmed']);
+
+  const forbiddenOrigin = await fetch(`${clientUrl}/api/offers`, {
+    headers: { Origin: 'https://untrusted.example' }
+  });
+  assert.equal(forbiddenOrigin.status, 403);
+});
+
+test('production API allows the configured Vercel origin and uses secure same-site sessions', async (t) => {
+  const baseUrl = await startTestServer(
+    t,
+    { query: async () => ({ rows: [] }) },
+    { production: true, corsOrigins: 'https://audiva-rw.vercel.app' }
+  );
+  const response = await fetch(`${baseUrl}/api/session`, {
+    headers: {
+      Origin: 'https://audiva-rw.vercel.app',
+      'X-Forwarded-Proto': 'https'
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('access-control-allow-origin'), 'https://audiva-rw.vercel.app');
+  assert.match(response.headers.get('set-cookie'), /SameSite=Lax/);
+  assert.match(response.headers.get('set-cookie'), /Secure/);
+
+  const denied = await fetch(`${baseUrl}/api/session`, {
+    headers: { Origin: 'https://other-site.example' }
+  });
+  assert.equal(denied.status, 403);
 });
