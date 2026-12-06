@@ -53,16 +53,14 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 }
 
 .brand-mark {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--gold);
-  font-family: Georgia, serif;
-  font-size: 1.55rem;
-  font-weight: 800;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 auto;
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  object-fit: contain;
 }
 
 .brand-name {
@@ -356,7 +354,7 @@ main {
 }
 
 .brand-small { color: var(--ink); }
-.brand-small .brand-mark { width: 34px; height: 34px; font-size: 1rem; }
+.brand-small .brand-mark { width: 46px; height: 46px; }
 .brand-small .brand-name { font-size: .8rem; }
 .social-links { display: flex; gap: 12px; }
 .social-links a { text-decoration: none; }
@@ -450,7 +448,7 @@ main {
 @media (max-width: 600px) {
   .site-header { min-height: 72px; padding: 10px 14px; gap: 8px; }
   .brand { gap: 6px; }
-  .brand-mark { width: 38px; height: 38px; font-size: 1.25rem; }
+  .brand-mark { width: 48px; height: 48px; }
   .brand-name { font-size: .83rem; }
   .brand-name small { font-size: .42rem; }
   .header-actions { gap: 5px; }

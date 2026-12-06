@@ -353,7 +353,7 @@ function App() {
     <div className="app-shell">
       <header className="site-header">
         <a className="brand" href="#" aria-label="AUDIVA home">
-          <span className="brand-mark">A</span>
+          <img className="brand-mark" src="/images/audiva-profile.png" alt="AUDIVA Marketing Agency logo" />
           <span className="brand-name">AUDIVA<small>MARKETING AGENCY</small></span>
         </a>
         <div className="header-actions">
@@ -474,7 +474,7 @@ function App() {
       </main>
 
       <footer className="site-footer">
-        <a className="brand brand-small" href="#"><span className="brand-mark">A</span><span className="brand-name">AUDIVA</span></a>
+        <a className="brand brand-small" href="#"><img className="brand-mark" src="/images/audiva-profile.png" alt="" /><span className="brand-name">AUDIVA</span></a>
         <span>AUDIVA RW — Connecting Sellers to Clients Easily in Rwanda. © 2026</span>
         <div className="social-links">
           <a href="https://www.instagram.com/audiva2026/" target="_blank" rel="noreferrer">Instagram</a>
