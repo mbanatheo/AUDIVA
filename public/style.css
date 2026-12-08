@@ -33,6 +33,9 @@ body {
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--ink);
   font-size: 1.35rem;
   font-weight: 850;
@@ -40,8 +43,11 @@ body {
   text-decoration: none;
 }
 
-.brand span {
-  color: var(--accent);
+.brand-mark {
+  width: 48px;
+  height: 48px;
+  display: block;
+  object-fit: contain;
 }
 
 .topbar-note,

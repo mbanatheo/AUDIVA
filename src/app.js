@@ -212,7 +212,7 @@ function page(title, content, { bodyClass = '', headerNote, description = 'AUDIV
     <link rel="stylesheet" href="/style.css">
   </head>
   <body class="${escapeHtml(bodyClass)}">
-    <header class="topbar"><a class="brand" href="/">AUDIVA<span>.</span></a><div class="topbar-tools"><span class="topbar-note">${escapeHtml(headerNote || text(language, 'memberAccess'))}</span>${languageLinks(language, returnTo)}</div></header>
+    <header class="topbar"><a class="brand" href="/"><img class="brand-mark" src="/images/audiva-profile.png" alt=""><span class="brand-name">AUDIVA</span></a><div class="topbar-tools"><span class="topbar-note">${escapeHtml(headerNote || text(language, 'memberAccess'))}</span>${languageLinks(language, returnTo)}</div></header>
     <main>${content}</main>
     <footer class="site-footer">
       <span>${escapeHtml(text(language, 'footer'))}</span>
