@@ -74,6 +74,7 @@ test('homepage links to the marketplace, seller offers, and client login', async
 
   assert.equal(response.status, 200);
   assert.match(html, /Get seen\.<br><span>Get chosen\.<\/span>/);
+  assert.match(html, /href="\/style\.css\?v=[a-f0-9]{12}"/);
   assert.match(html, /src="\/images\/audiva-profile\.png"/);
   assert.match(html, /href="\/marketplace">Marketplace<\/a>/);
   assert.match(html, /href="\/offers\/new">Post Seller Offer<\/a>/);

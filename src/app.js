@@ -1,5 +1,6 @@
+const { readFileSync } = require('node:fs');
 const path = require('node:path');
-const { randomBytes, timingSafeEqual } = require('node:crypto');
+const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
 const express = require('express');
 const session = require('express-session');
 const connectPgSimple = require('connect-pg-simple');
@@ -9,6 +10,10 @@ const { hashPassword, isValidEmail, normalizeEmail, verifyPassword } = require('
 
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const PgSessionStore = connectPgSimple(session);
+const STYLE_VERSION = createHash('sha256')
+  .update(readFileSync(path.join(__dirname, '..', 'public', 'style.css')))
+  .digest('hex')
+  .slice(0, 12);
 const LANGUAGES = ['en', 'rw', 'fr'];
 const OFFER_CATEGORIES = ['Agriculture', 'Arts & crafts', 'Food', 'Home', 'Services', 'Technology', 'Other'];
 const AUDIVA_SERVICE_OFFERS = [
@@ -209,7 +214,7 @@ function page(title, content, { bodyClass = '', headerNote, description = 'AUDIV
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="${escapeHtml(description)}">
     <title>${escapeHtml(title)} | AUDIVA</title>
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/style.css?v=${STYLE_VERSION}">
   </head>
   <body class="${escapeHtml(bodyClass)}">
     <header class="topbar"><a class="brand" href="/"><img class="brand-mark" src="/images/audiva-profile.png" alt=""><span class="brand-name">AUDIVA</span></a><div class="topbar-tools"><span class="topbar-note">${escapeHtml(headerNote || text(language, 'memberAccess'))}</span>${languageLinks(language, returnTo)}</div></header>
