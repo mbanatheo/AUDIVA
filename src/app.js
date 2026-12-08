@@ -11,6 +11,25 @@ const SESSION_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const PgSessionStore = connectPgSimple(session);
 const LANGUAGES = ['en', 'rw', 'fr'];
 const OFFER_CATEGORIES = ['Agriculture', 'Arts & crafts', 'Food', 'Home', 'Services', 'Technology', 'Other'];
+const AUDIVA_SERVICE_OFFERS = [
+  ['Social Media Management', 'Build an active community with thoughtful content and consistent publishing.', 'social-media.jpg', 'Video play icon representing social media content'],
+  ['Branding & Creative Design', 'Create a distinctive visual identity that makes your business memorable.', 'branding.jpg', 'Designer reviewing a visual concept on a laptop and phone'],
+  ['Photography & Videography', 'Showcase your products, people, and story with professional visuals.', 'photography.jpg', 'Camera and lenses ready for a photo shoot'],
+  ['Digital Advertising', 'Reach the right people with focused campaigns designed for results.', 'digital-advertising.jpg', 'Laptop displaying a digital analytics dashboard'],
+  ['Marketing Strategy & Consulting', 'Get a practical plan, clear goals, and measurable next steps.', 'marketing-strategy.jpg', 'Team planning a marketing strategy together'],
+  ['Influencer & Brand Partnerships', 'Connect with relevant creators and trusted local partners.', 'partnerships.jpg', 'Creative team collaborating around a table']
+].map(([title, description, image, imageAlt], index) => ({
+  id: `audiva-service-${index + 1}`,
+  title,
+  description,
+  category: 'Services',
+  price: 'Request a quote',
+  location: 'Kigali, Rwanda',
+  contact_email: 'audivamarketingagency@gmail.com',
+  image: `/images/services/${image}`,
+  imageAlt,
+  isAudivaService: true
+}));
 const COPY = {
   en: {
     memberAccess: 'Member access', language: 'Language', services: 'Services', marketplace: 'Marketplace',
@@ -57,7 +76,7 @@ const COPY = {
     orders: 'Your orders', noOrders: 'You have not submitted any orders yet.',
     pendingOrders: 'Pending orders', noPendingOrders: 'There are no orders waiting for confirmation.',
     confirmOrder: 'Confirm', rejectOrder: 'Reject', orderConfirmed: 'Confirmed', orderRejected: 'Rejected',
-    categoryAgriculture: 'Agriculture', categoryArts: 'Arts & crafts', categoryFood: 'Food',
+    allCategories: 'All Categories', categoryAgriculture: 'Agriculture', categoryArts: 'Arts & crafts', categoryFood: 'Food',
     categoryHome: 'Home', categoryServices: 'Services', categoryTechnology: 'Technology', categoryOther: 'Other'
   },
   rw: {
@@ -100,7 +119,7 @@ const COPY = {
     createAccountLink: 'Fungura konti', signInLink: 'Injira', badCredentials: 'Imeli cyangwa ijambo ry’ibanga si byo.',
     badRegistration: 'Shyiramo imeli yemewe n’ijambo ry’ibanga rifite inyuguti nibura 12.',
     duplicateAccount: 'Konti ntiyashoboye gufungurwa. Niba usanzwe uyifite, injira.',
-    categoryAgriculture: 'Ubuhinzi', categoryArts: 'Ubukorikori', categoryFood: 'Ibiribwa',
+    allCategories: 'Ibyiciro byose', categoryAgriculture: 'Ubuhinzi', categoryArts: 'Ubukorikori', categoryFood: 'Ibiribwa',
     categoryHome: 'Urugo', categoryServices: 'Serivisi', categoryTechnology: 'Ikoranabuhanga', categoryOther: 'Ibindi'
   },
   fr: {
@@ -143,7 +162,7 @@ const COPY = {
     createAccountLink: 'Créer un compte', signInLink: 'Se connecter', badCredentials: 'E-mail ou mot de passe incorrect.',
     badRegistration: 'Saisissez une adresse e-mail valide et un mot de passe de 12 caractères minimum.',
     duplicateAccount: 'Impossible de créer ce compte. Si vous avez déjà un compte, connectez-vous.',
-    categoryAgriculture: 'Agriculture', categoryArts: 'Artisanat', categoryFood: 'Alimentation',
+    allCategories: 'Toutes catégories', categoryAgriculture: 'Agriculture', categoryArts: 'Artisanat', categoryFood: 'Alimentation',
     categoryHome: 'Maison', categoryServices: 'Services', categoryTechnology: 'Technologie', categoryOther: 'Autre'
   }
 };
@@ -195,7 +214,20 @@ function page(title, content, { bodyClass = '', headerNote, description = 'AUDIV
   <body class="${escapeHtml(bodyClass)}">
     <header class="topbar"><a class="brand" href="/">AUDIVA<span>.</span></a><div class="topbar-tools"><span class="topbar-note">${escapeHtml(headerNote || text(language, 'memberAccess'))}</span>${languageLinks(language, returnTo)}</div></header>
     <main>${content}</main>
-    <footer>${escapeHtml(text(language, 'footer'))}</footer>
+    <footer class="site-footer">
+      <span>${escapeHtml(text(language, 'footer'))}</span>
+      <nav class="social-links" aria-label="Social media">
+        <a href="https://www.instagram.com/audiva_rw/" target="_blank" rel="noreferrer" aria-label="Instagram" title="Instagram">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle class="social-icon-dot" cx="17.5" cy="6.5" r="1"></circle></svg>
+        </a>
+        <a href="https://www.facebook.com/" target="_blank" rel="noreferrer" aria-label="Facebook" title="Facebook">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="facebook-glyph" d="M13.5 21v-8h2.8l.4-3h-3.2V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.5V10H7v3h2.8v8h3.7z"></path></svg>
+        </a>
+        <a href="https://www.tiktok.com/@1audiva2026" target="_blank" rel="noreferrer" aria-label="TikTok" title="TikTok">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 3h3c.2 1.7 1.1 3.2 2.5 4.1v3.2c-1.9-.1-3.8-.9-5.3-2.2v6.2c0 3.2-2.6 5.8-5.8 5.8s-5.8-2.6-5.8-5.8 2.6-5.8 5.8-5.8c.4 0 .8 0 1.2.1v3.4a2.8 2.8 0 1 0 1.2 2.3V3H16z"></path></svg>
+        </a>
+      </nav>
+    </footer>
   </body>
 </html>`;
 }
@@ -214,8 +246,12 @@ function siteNavigation(language, { signedIn = false, admin = false } = {}) {
 
 function landingPage(language, { signedIn = false, admin = false } = {}) {
   const serviceCards = [
-    ['socialTitle', 'socialText'], ['brandTitle', 'brandText'], ['photoTitle', 'photoText'],
-    ['adsTitle', 'adsText'], ['strategyTitle', 'strategyText'], ['partnershipTitle', 'partnershipText']
+    ['socialTitle', 'socialText', 'social-media.jpg', 'Video play icon representing social media content'],
+    ['brandTitle', 'brandText', 'branding.jpg', 'Designer reviewing a visual concept on a laptop and phone'],
+    ['photoTitle', 'photoText', 'photography.jpg', 'Camera and lenses ready for a photo shoot'],
+    ['adsTitle', 'adsText', 'digital-advertising.jpg', 'Laptop displaying a digital analytics dashboard'],
+    ['strategyTitle', 'strategyText', 'marketing-strategy.jpg', 'Team planning a marketing strategy together'],
+    ['partnershipTitle', 'partnershipText', 'partnerships.jpg', 'Creative team collaborating around a table']
   ];
   return page(text(language, 'servicesTitle'), `<div class="landing-content">
     ${siteNavigation(language, { signedIn, admin })}
@@ -239,7 +275,7 @@ function landingPage(language, { signedIn = false, admin = false } = {}) {
     </section>
     <section class="services-section" id="services" aria-labelledby="services-title">
       <div class="section-heading"><div><p class="eyebrow">${escapeHtml(text(language, 'whatWeDo'))}</p><h2 id="services-title">${escapeHtml(text(language, 'servicesTitle'))}</h2></div><p>${escapeHtml(text(language, 'servicesIntro'))}</p></div>
-      <div class="service-grid">${serviceCards.map(([title, description], index) => `<article class="service-card"><span class="service-number">${String(index + 1).padStart(2, '0')}</span><h3>${escapeHtml(text(language, title))}</h3><p>${escapeHtml(text(language, description))}</p></article>`).join('')}</div>
+      <div class="service-grid">${serviceCards.map(([title, description, image, imageAlt], index) => `<article class="service-card"><div class="service-image"><img src="/images/services/${escapeHtml(image)}" alt="${escapeHtml(imageAlt)}" loading="lazy" decoding="async"></div><span class="service-number">${String(index + 1).padStart(2, '0')}</span><h3>${escapeHtml(text(language, title))}</h3><p>${escapeHtml(text(language, description))}</p></article>`).join('')}</div>
     </section>
     <section class="contact-section" id="contact" aria-labelledby="contact-title">
       <div class="contact-intro"><p class="eyebrow">${escapeHtml(text(language, 'contactEyebrow'))}</p><h2 id="contact-title">${escapeHtml(text(language, 'contactTitle'))}</h2><p>${escapeHtml(text(language, 'contactIntro'))}</p></div>
@@ -326,8 +362,10 @@ function statusLabel(language, status) {
 function offerCard(offer, language, { admin = false, signedIn = false, csrfToken = '' } = {}) {
   const phone = String(offer.contact_phone || '').replace(/[^\d+]/g, '');
   const price = offer.price ? `<p class="offer-price"><span>${escapeHtml(text(language, 'offerPrice'))}</span>${escapeHtml(offer.price)}</p>` : '';
-  const contact = phone ? `<a class="offer-contact" href="tel:${escapeHtml(phone)}">${escapeHtml(text(language, 'sellerContact'))}</a>` : '';
-  const cartAction = signedIn ? `<form class="cart-action" method="post" action="/cart/add">
+  const contact = offer.isAudivaService
+    ? `<a class="offer-contact" href="mailto:${encodeURIComponent(offer.contact_email)}?subject=${encodeURIComponent(`Request: ${offer.title}`)}">${escapeHtml(text(language, 'sellerContact'))}</a>`
+    : phone ? `<a class="offer-contact" href="tel:${escapeHtml(phone)}">${escapeHtml(text(language, 'sellerContact'))}</a>` : '';
+  const cartAction = offer.isAudivaService ? '' : signedIn ? `<form class="cart-action" method="post" action="/cart/add">
     <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
     <input type="hidden" name="offerId" value="${escapeHtml(String(offer.id))}">
     <button type="submit">${escapeHtml(text(language, 'addToCart'))}</button>
@@ -341,6 +379,7 @@ function offerCard(offer, language, { admin = false, signedIn = false, csrfToken
   </div>` : '';
   return `<article class="offer-card">
     <div class="offer-card-heading"><span class="offer-category">${escapeHtml(categoryLabel(language, offer.category))}</span>${admin ? `<span class="offer-status">${escapeHtml(statusLabel(language, offer.status))}</span>` : ''}</div>
+    ${offer.image ? `<img class="offer-image" src="${escapeHtml(offer.image)}" alt="${escapeHtml(offer.imageAlt)}" loading="lazy" decoding="async">` : ''}
     <h2>${escapeHtml(offer.title)}</h2>
     <p>${escapeHtml(offer.description)}</p>
     <p class="offer-location"><span>${escapeHtml(text(language, 'offerLocation'))}</span>${escapeHtml(offer.location)}</p>
@@ -350,11 +389,18 @@ function offerCard(offer, language, { admin = false, signedIn = false, csrfToken
 
 function marketplacePage(req, offers, query) {
   const language = languageFor(req);
+  const category = typeof req.query.category === 'string' ? req.query.category : '';
   const user = req.marketplaceUser;
   const admin = Boolean(user && req.isAdmin);
   const csrfToken = csrfTokenFor(req);
-  const cards = offers.length
-    ? offers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')
+  const term = query.toLowerCase();
+  const serviceOffers = category && category !== 'Services'
+    ? []
+    : AUDIVA_SERVICE_OFFERS.filter((offer) => !term || [offer.title, offer.description, offer.category, offer.location]
+      .some((value) => String(value).toLowerCase().includes(term)));
+  const marketplaceOffers = [...serviceOffers, ...offers];
+  const cards = marketplaceOffers.length
+    ? marketplaceOffers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')
     : `<p class="empty-state">${escapeHtml(text(language, 'noOffers'))}</p>`;
   const searchValue = escapeHtml(query);
   return page(text(language, 'marketplaceTitle'), `<div class="site-page">
@@ -365,6 +411,15 @@ function marketplacePage(req, offers, query) {
       <input id="market-query" type="search" name="q" value="${searchValue}" placeholder="${escapeHtml(text(language, 'searchPlaceholder'))}" maxlength="80">
       <button type="submit">${escapeHtml(text(language, 'search'))}</button>
     </form>
+    <nav class="category-row" aria-label="${escapeHtml(text(language, 'category'))}">
+      ${['All Categories', ...OFFER_CATEGORIES].map((item) => {
+        const active = item === 'All Categories' ? !category : category === item;
+        const href = item === 'All Categories'
+          ? `/marketplace${query ? `?q=${encodeURIComponent(query)}` : ''}`
+          : `/marketplace?category=${encodeURIComponent(item)}${query ? `&q=${encodeURIComponent(query)}` : ''}`;
+        return `<a class="category-chip${active ? ' active' : ''}" href="${escapeHtml(href)}">${escapeHtml(item === 'All Categories' ? text(language, 'allCategories') : categoryLabel(language, item))}</a>`;
+      }).join('')}
+    </nav>
     <section class="offer-grid" aria-label="${escapeHtml(text(language, 'marketplaceTitle'))}">${cards}</section>
   </div>`, { bodyClass: 'site-body', language, returnTo: req.originalUrl });
 }
@@ -871,15 +926,22 @@ function createApp({ pool, sessionSecret, production = process.env.NODE_ENV === 
   app.get('/marketplace', asyncRoute(async (req, res) => {
     const user = await attachUser(req);
     const query = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+    const category = typeof req.query.category === 'string' && OFFER_CATEGORIES.includes(req.query.category)
+      ? req.query.category
+      : '';
     const searchTerm = `%${query}%`;
-    const result = await pool.query(`
+    const categoryClause = category ? `\n        AND category = $3` : '';
+    const sql = `
       SELECT id, title, description, category, price, location, contact_phone, status
       FROM seller_offers
       WHERE status = 'approved'
         AND ($1 = '' OR title ILIKE $2 OR description ILIKE $2 OR category ILIKE $2 OR location ILIKE $2)
+        ${categoryClause}
       ORDER BY created_at DESC
       LIMIT 60
-    `, [query, searchTerm]);
+    `;
+    const params = category ? [query, searchTerm, category] : [query, searchTerm];
+    const result = await pool.query(sql, params);
     req.marketplaceUser = user;
     res.send(marketplacePage(req, result.rows, query));
   }));

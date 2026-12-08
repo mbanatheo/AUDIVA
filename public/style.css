@@ -180,6 +180,54 @@ footer {
   font-size: 0.82rem;
 }
 
+.site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.social-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.social-links a {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink);
+}
+
+.social-links a:hover {
+  background: var(--accent);
+}
+
+.social-links a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.social-links svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.social-links a:first-child svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.social-links .social-icon-dot {
+  fill: currentColor;
+  stroke: none;
+}
+
 @media (max-width: 520px) {
   .topbar {
     min-height: 64px;
@@ -306,6 +354,42 @@ footer {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.offer-image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-top: 16px;
+  display: block;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.category-row {
+  margin-bottom: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.category-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 37px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.category-chip:hover,
+.category-chip.active {
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 .offer-category,
@@ -805,6 +889,21 @@ select:focus {
   background: #fff;
 }
 
+.service-image {
+  margin-bottom: 18px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: var(--accent);
+}
+
+.service-image img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
 .service-number {
   color: var(--ink);
   font-size: 0.72rem;
@@ -906,6 +1005,10 @@ select:focus {
 
   .hero-art {
     min-height: 280px;
+  }
+
+  .site-footer {
+    flex-direction: column;
   }
 
   .section-heading {

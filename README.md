@@ -6,15 +6,16 @@ accounts, offers, orders, and sessions are stored in PostgreSQL.
 
 ## Local development
 
-Use Node.js 20 or newer and a PostgreSQL database.
+Use Node.js 20 or newer.
 
 1. Install dependencies with `npm ci`.
-2. Create a local PostgreSQL database named `audiva_dev`.
-3. Copy `.env.example` to `.env` and set your local database password and a
-   random `SESSION_SECRET` of at least 32 bytes. Keep `.env` private; it is
-   ignored by Git.
-4. Run `npm start` for the Express backend; it loads settings from `.env`.
-5. In another terminal, run `npm run dev` for the Vite frontend.
+2. Run `npm run dev` to start the Vite frontend.
+
+The local Vite server proxies API requests to the deployed Render backend.
+Actions in the local preview, including account registration and submitting
+offers or orders, use live service data. To use an isolated local backend
+instead, configure PostgreSQL and `.env`, start it with `npm start`, and change
+the `/api` proxy target in `vite.config.js` to `http://localhost:3000`.
 
 The app creates its database tables on startup. The homepage at `/` introduces
 AUDIVA's services and contact information. The marketplace at `/marketplace`

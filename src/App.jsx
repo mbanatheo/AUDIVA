@@ -41,6 +41,19 @@ const services = [
   }
 ];
 
+const audivaServiceOffers = services.map((service, index) => ({
+  id: `audiva-service-${index + 1}`,
+  title: service.title,
+  description: service.description,
+  category: 'Services',
+  price: 'Request a quote',
+  location: 'Kigali, Rwanda',
+  contact_email: 'audivamarketingagency@gmail.com',
+  image: service.image,
+  imageAlt: service.imageAlt,
+  isAudivaService: true
+}));
+
 const translations = {
   en: {
     login: 'Client Login', marketplace: 'Marketplace', admin: 'Admin Dashboard', contact: 'Contact',
@@ -128,7 +141,7 @@ function App() {
     () => cartIds.map((id) => offers.find((offer) => String(offer.id) === String(id))).filter(Boolean),
     [cartIds, offers]
   );
-  const visibleOffers = useMemo(() => offers.filter((offer) => {
+  const visibleOffers = useMemo(() => [...audivaServiceOffers, ...offers].filter((offer) => {
     const matchesCategory = category === 'All Categories' || offer.category === category;
     const term = query.toLowerCase();
     const matchesQuery = !term || [offer.title, offer.description, offer.category, offer.location]
@@ -444,11 +457,14 @@ function App() {
               {visibleOffers.map((offer) => (
                 <article className="offer-card" key={offer.id}>
                   <div className="offer-topline"><span className="offer-tag">{offer.category}</span><span className="offer-location">{offer.location}</span></div>
+                  {offer.image && <img className="offer-image" src={offer.image} alt={offer.imageAlt} loading="lazy" decoding="async" />}
                   <h3>{offer.title}</h3>
                   <p>{offer.description}</p>
                   <div className="offer-bottom">
                     <strong>{offer.price || 'Contact for price'}</strong>
-                    <button className="button button-accent" onClick={() => addToCart(offer)}>{text.addToCart}</button>
+                    {offer.isAudivaService
+                      ? <a className="button button-accent" href={`mailto:${offer.contact_email}?subject=${encodeURIComponent(`Request: ${offer.title}`)}&body=${encodeURIComponent('Hello AUDIVA, I would like to request more information about this service.')}`}>Request service</a>
+                      : <button className="button button-accent" onClick={() => addToCart(offer)}>{text.addToCart}</button>}
                   </div>
                   {offer.contact_phone && <a className="offer-contact-link" href={`tel:${String(offer.contact_phone).replace(/[^\d+]/g, '')}`}>Contact seller</a>}
                 </article>
@@ -477,9 +493,23 @@ function App() {
         <a className="brand brand-small" href="#"><img className="brand-mark" src="/images/audiva-profile.png" alt="" /><span className="brand-name">AUDIVA</span></a>
         <span>AUDIVA RW — Connecting Sellers to Clients Easily in Rwanda. © 2026</span>
         <div className="social-links">
-          <a href="https://www.instagram.com/audiva2026/" target="_blank" rel="noreferrer">Instagram</a>
-          <a href="https://www.facebook.com/" target="_blank" rel="noreferrer">Facebook</a>
-          <a href="https://www.tiktok.com/@1audiva2026" target="_blank" rel="noreferrer">TikTok</a>
+          <a href="https://www.instagram.com/audiva_rw/" target="_blank" rel="noreferrer" aria-label="Instagram" title="Instagram">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle className="social-icon-dot" cx="17.5" cy="6.5" r="1" />
+            </svg>
+          </a>
+          <a href="https://www.facebook.com/" target="_blank" rel="noreferrer" aria-label="Facebook" title="Facebook">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path className="facebook-glyph" d="M13.5 21v-8h2.8l.4-3h-3.2V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.5V10H7v3h2.8v8h3.7z" />
+            </svg>
+          </a>
+          <a href="https://www.tiktok.com/@1audiva2026" target="_blank" rel="noreferrer" aria-label="TikTok" title="TikTok">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M16 3h3c.2 1.7 1.1 3.2 2.5 4.1v3.2c-1.9-.1-3.8-.9-5.3-2.2v6.2c0 3.2-2.6 5.8-5.8 5.8s-5.8-2.6-5.8-5.8 2.6-5.8 5.8-5.8c.4 0 .8 0 1.2.1v3.4a2.8 2.8 0 1 0 1.2 2.3V3H16z" />
+            </svg>
+          </a>
         </div>
       </footer>
 

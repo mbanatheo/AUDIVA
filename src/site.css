@@ -309,7 +309,8 @@ main {
 .offer-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .offer-tag { padding: 6px 10px; border-radius: 999px; background: var(--pale-gold); font-size: .7rem; font-weight: 800; }
 .offer-location { color: var(--muted); font-size: .77rem; }
-.offer-card h3 { margin: 18px 0 8px; font-size: 1.2rem; }
+.offer-image { width: 100%; aspect-ratio: 16 / 9; margin-top: 14px; display: block; border-radius: 10px; object-fit: cover; }
+.offer-card h3 { margin: 14px 0 8px; font-size: 1.2rem; }
 .offer-card > p { flex: 1; margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.65; }
 .offer-bottom { margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .offer-bottom strong { font-size: .9rem; }
@@ -356,9 +357,21 @@ main {
 .brand-small { color: var(--ink); }
 .brand-small .brand-mark { width: 46px; height: 46px; }
 .brand-small .brand-name { font-size: .8rem; }
-.social-links { display: flex; gap: 12px; }
-.social-links a { text-decoration: none; }
-.social-links a:hover { color: var(--ink); text-decoration: underline; }
+.social-links { display: flex; align-items: center; gap: 8px; }
+.social-links a {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink);
+  text-decoration: none;
+}
+.social-links a:hover { background: var(--pale-gold); }
+.social-links a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.social-links svg { width: 24px; height: 24px; fill: currentColor; }
+.social-links a:first-child svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.social-links .social-icon-dot { fill: currentColor; stroke: none; }
 
 .modal-backdrop {
   position: fixed;

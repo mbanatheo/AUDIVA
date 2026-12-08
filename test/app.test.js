@@ -78,6 +78,10 @@ test('homepage links to the marketplace, seller offers, and client login', async
   assert.match(html, /href="\/offers\/new">Post Seller Offer<\/a>/);
   assert.match(html, /href="\/login">Client Login<\/a>/);
   assert.match(html, /id="services"/);
+  assert.match(html, /src="\/images\/services\/social-media\.jpg"/);
+  assert.match(html, /aria-label="Instagram"/);
+  assert.match(html, /aria-label="Facebook"/);
+  assert.match(html, /aria-label="TikTok"/);
   assert.match(html, /id="contact"/);
 });
 
@@ -127,6 +131,8 @@ test('marketplace renders approved listings and searches only published offers',
   assert.equal(response.status, 200);
   assert.match(html, /Locally grown coffee beans/);
   assert.match(html, /href="tel:\+250781357833"/);
+  assert.match(html, /src="\/images\/services\/social-media\.jpg"/);
+  assert.match(html, /Social Media Management/);
   assert.match(queries[0].sql, /WHERE status = 'approved'/);
   assert.deepEqual(queries[0].params, ['Kigali', '%Kigali%']);
 });
