@@ -55,19 +55,19 @@ const audivaServiceOffers = services.map((service, index) => ({
 }));
 
 const audivaFoodOffers = [
-  ['The Hut', 'Restaurant', 'Restaurant and bar in Kacyiru.', 'Kacyiru, Kigali', 'restaurant-dining.jpg'],
-  ['Repub Lounge', 'Restaurant', 'Popular dining and lounge experience in Kigali.', 'Kacyiru, Kigali', 'restaurant-table.jpg'],
-  ['Pili Pili', 'Restaurant', 'Rooftop dining with views over Kigali.', 'Rebero, Kigali', 'restaurant-rooftop.jpg'],
-  ['Brachetto Restaurant', 'Restaurant', 'Italian dining in a relaxed Kigali setting.', 'Kacyiru, Kigali', 'restaurant-table.jpg'],
-  ['Meze Fresh', 'Restaurant', 'Fresh Mexican-inspired meals and bowls.', 'Kigali, Rwanda', 'food-spread.jpg'],
-  ['Khana Khazana', 'Restaurant', 'Indian cuisine served in Kigali.', 'Kimihurura, Kigali', 'restaurant-dining.jpg'],
-  ['Kigali Serena Hotel', 'Hotel', 'Hotel dining, restaurant, and event facilities.', 'KN 3 Avenue, Kigali', 'hotel-dining.jpg'],
-  ['Kigali Marriott Hotel', 'Hotel', 'International dining and hotel services.', 'KN 3 Avenue, Kigali', 'hotel-lounge.jpg'],
-  ['Radisson Blu Hotel & Convention Centre', 'Hotel', 'Hotel restaurants and conference dining.', 'KN 1 Avenue, Kigali', 'hotel-dining.jpg'],
-  ['Hotel des Mille Collines', 'Hotel', 'Hotel dining and hospitality in central Kigali.', 'KN 6 Avenue, Kigali', 'hotel-lounge.jpg'],
-  ['The Retreat by Heaven', 'Hotel', 'Boutique hotel with locally inspired dining.', 'Kigali, Rwanda', 'hotel-dining.jpg'],
-  ['Ubumwe Grande Hotel', 'Hotel', 'Hotel dining and accommodation in Kigali.', 'KN 1 Road, Kigali', 'hotel-lounge.jpg']
-].map(([title, listingType, description, location, image], index) => ({
+  ['The Hut', 'Restaurant', 'Restaurant and bar in Kacyiru.', 'Kacyiru, Kigali', 'restaurant-dining.jpg', 'Dining'],
+  ['Repub Lounge', 'Restaurant', 'Popular dining and lounge experience in Kigali.', 'Kacyiru, Kigali', 'restaurant-table.jpg', 'Dining'],
+  ['Pili Pili', 'Restaurant', 'Rooftop dining with views over Kigali.', 'Rebero, Kigali', 'restaurant-rooftop.jpg', 'Dining'],
+  ['Brachetto Restaurant', 'Restaurant', 'Italian dining in a relaxed Kigali setting.', 'Kacyiru, Kigali', 'restaurant-table.jpg', 'Dining'],
+  ['Meze Fresh', 'Restaurant', 'Fresh Mexican-inspired meals and bowls.', 'Kigali, Rwanda', 'food-spread.jpg', 'Dining'],
+  ['Khana Khazana', 'Restaurant', 'Indian cuisine served in Kigali.', 'Kimihurura, Kigali', 'restaurant-dining.jpg', 'Dining'],
+  ['Kigali Serena Hotel', 'Hotel', 'Hotel dining, room reservations, conferences, airport transfer, spa, and room service.', 'KN 3 Avenue, Kigali', 'hotel-dining.jpg', 'Hotel Food & Services'],
+  ['Kigali Marriott Hotel', 'Hotel', 'International dining, room reservations, conferences, airport transfer, spa, and room service.', 'KN 3 Avenue, Kigali', 'hotel-lounge.jpg', 'Hotel Food & Services'],
+  ['Radisson Blu Hotel & Convention Centre', 'Hotel', 'Hotel dining, rooms, conferences, airport transfer, wellness, and room service.', 'KN 1 Avenue, Kigali', 'hotel-dining.jpg', 'Hotel Food & Services'],
+  ['Hotel des Mille Collines', 'Hotel', 'Dining, accommodation, events, airport transfer, wellness, and room service.', 'KN 6 Avenue, Kigali', 'hotel-lounge.jpg', 'Hotel Food & Services'],
+  ['The Retreat by Heaven', 'Hotel', 'Boutique dining, rooms, events, transfers, spa, and personalized room service.', 'Kigali, Rwanda', 'hotel-dining.jpg', 'Hotel Food & Services'],
+  ['Ubumwe Grande Hotel', 'Hotel', 'Hotel dining, rooms, conferences, airport transfer, spa, and room service.', 'KN 1 Road, Kigali', 'hotel-lounge.jpg', 'Hotel Food & Services']
+].map(([title, listingType, description, location, image, foodSection], index) => ({
   id: `audiva-food-${index + 1}`,
   title,
   description,
@@ -75,6 +75,7 @@ const audivaFoodOffers = [
   price: 'View opening hours & menu',
   location,
   listingType,
+  foodSection,
   image: `/images/food/${image}`,
   imageAlt: `${title} ${listingType.toLowerCase()} in Kigali`,
   mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${title}, Kigali, Rwanda`)}`,
@@ -487,8 +488,18 @@ function App() {
           </div>
           {pageError && <p className="alert" role="alert">{pageError}</p>}
           {loading ? <p className="empty-state">Loading marketplace…</p> : visibleOffers.length ? (
-            <div className="offer-grid">
-              {visibleOffers.map((offer) => (
+            category === 'Food' ? (
+              <div className="food-directory">
+                {[
+                  ['Restaurant Dining', 'Restaurant dining options in Kigali.', 'Dining'],
+                  ['Hotel Food & Services', 'Hotel dining, rooms, events, airport transfer, spa, and room service.', 'Hotel Food & Services']
+                ].map(([sectionTitle, sectionIntro, sectionKey]) => {
+                  const sectionOffers = visibleOffers.filter((offer) => offer.foodSection === sectionKey);
+                  return sectionOffers.length ? (
+                    <section className="directory-section" key={sectionKey}>
+                      <div className="directory-heading"><h3>{sectionTitle}</h3><p>{sectionIntro}</p></div>
+                      <div className="offer-grid">
+                        {sectionOffers.map((offer) => (
                 <article className="offer-card" key={offer.id}>
                   <div className="offer-topline"><span className="offer-tag">{offer.category}</span><span className="offer-location">{offer.location}</span></div>
                   {offer.listingType && <span className="offer-listing-type">{offer.listingType}</span>}
@@ -505,8 +516,33 @@ function App() {
                   </div>
                   {offer.contact_phone && <a className="offer-contact-link" href={`tel:${String(offer.contact_phone).replace(/[^\d+]/g, '')}`}>Contact seller</a>}
                 </article>
-              ))}
-            </div>
+                        ))}
+                      </div>
+                    </section>
+                  ) : null;
+                })}
+              </div>
+            ) : (
+              <div className="offer-grid">
+                {visibleOffers.map((offer) => (
+                  <article className="offer-card" key={offer.id}>
+                    <div className="offer-topline"><span className="offer-tag">{offer.category}</span><span className="offer-location">{offer.location}</span></div>
+                    {offer.listingType && <span className="offer-listing-type">{offer.listingType}</span>}
+                    {offer.image && <img className="offer-image" src={offer.image} alt={offer.imageAlt} loading="lazy" decoding="async" />}
+                    <h3>{offer.title}</h3>
+                    <p>{offer.description}</p>
+                    <div className="offer-bottom">
+                      <strong>{offer.price || 'Contact for price'}</strong>
+                      {offer.isAudivaDirectory
+                        ? <a className="button button-accent" href={offer.mapUrl} target="_blank" rel="noreferrer">View on map</a>
+                        : offer.isAudivaService
+                        ? <a className="button button-accent" href={`mailto:${offer.contact_email}?subject=${encodeURIComponent(`Request: ${offer.title}`)}&body=${encodeURIComponent('Hello AUDIVA, I would like to request more information about this service.')}`}>Request service</a>
+                        : <button className="button button-accent" onClick={() => addToCart(offer)}>{text.addToCart}</button>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )
           ) : (
             <p className="empty-state">{pageError ? 'Marketplace is temporarily unavailable.' : 'No approved offers found. Check back soon.'}</p>
           )}

@@ -37,19 +37,19 @@ const AUDIVA_SERVICE_OFFERS = [
 }));
 
 const AUDIVA_FOOD_OFFERS = [
-  ['The Hut', 'Restaurant', 'Restaurant and bar in Kacyiru.', 'Kacyiru, Kigali', 'restaurant-dining.jpg'],
-  ['Repub Lounge', 'Restaurant', 'Popular dining and lounge experience in Kigali.', 'Kacyiru, Kigali', 'restaurant-table.jpg'],
-  ['Pili Pili', 'Restaurant', 'Rooftop dining with views over Kigali.', 'Rebero, Kigali', 'restaurant-rooftop.jpg'],
-  ['Brachetto Restaurant', 'Restaurant', 'Italian dining in a relaxed Kigali setting.', 'Kacyiru, Kigali', 'restaurant-table.jpg'],
-  ['Meze Fresh', 'Restaurant', 'Fresh Mexican-inspired meals and bowls.', 'Kigali, Rwanda', 'food-spread.jpg'],
-  ['Khana Khazana', 'Restaurant', 'Indian cuisine served in Kigali.', 'Kimihurura, Kigali', 'restaurant-dining.jpg'],
-  ['Kigali Serena Hotel', 'Hotel', 'Hotel dining, restaurant, and event facilities.', 'KN 3 Avenue, Kigali', 'hotel-dining.jpg'],
-  ['Kigali Marriott Hotel', 'Hotel', 'International dining and hotel services.', 'KN 3 Avenue, Kigali', 'hotel-lounge.jpg'],
-  ['Radisson Blu Hotel & Convention Centre', 'Hotel', 'Hotel restaurants and conference dining.', 'KN 1 Avenue, Kigali', 'hotel-dining.jpg'],
-  ['Hotel des Mille Collines', 'Hotel', 'Hotel dining and hospitality in central Kigali.', 'KN 6 Avenue, Kigali', 'hotel-lounge.jpg'],
-  ['The Retreat by Heaven', 'Hotel', 'Boutique hotel with locally inspired dining.', 'Kigali, Rwanda', 'hotel-dining.jpg'],
-  ['Ubumwe Grande Hotel', 'Hotel', 'Hotel dining and accommodation in Kigali.', 'KN 1 Road, Kigali', 'hotel-lounge.jpg']
-].map(([title, listingType, description, location, image], index) => ({
+  ['The Hut', 'Restaurant', 'Restaurant and bar in Kacyiru.', 'Kacyiru, Kigali', 'restaurant-dining.jpg', 'Dining'],
+  ['Repub Lounge', 'Restaurant', 'Popular dining and lounge experience in Kigali.', 'Kacyiru, Kigali', 'restaurant-table.jpg', 'Dining'],
+  ['Pili Pili', 'Restaurant', 'Rooftop dining with views over Kigali.', 'Rebero, Kigali', 'restaurant-rooftop.jpg', 'Dining'],
+  ['Brachetto Restaurant', 'Restaurant', 'Italian dining in a relaxed Kigali setting.', 'Kacyiru, Kigali', 'restaurant-table.jpg', 'Dining'],
+  ['Meze Fresh', 'Restaurant', 'Fresh Mexican-inspired meals and bowls.', 'Kigali, Rwanda', 'food-spread.jpg', 'Dining'],
+  ['Khana Khazana', 'Restaurant', 'Indian cuisine served in Kigali.', 'Kimihurura, Kigali', 'restaurant-dining.jpg', 'Dining'],
+  ['Kigali Serena Hotel', 'Hotel', 'Hotel dining, room reservations, conferences, airport transfer, spa, and room service.', 'KN 3 Avenue, Kigali', 'hotel-dining.jpg', 'Hotel Food & Services'],
+  ['Kigali Marriott Hotel', 'Hotel', 'International dining, room reservations, conferences, airport transfer, spa, and room service.', 'KN 3 Avenue, Kigali', 'hotel-lounge.jpg', 'Hotel Food & Services'],
+  ['Radisson Blu Hotel & Convention Centre', 'Hotel', 'Hotel dining, rooms, conferences, airport transfer, wellness, and room service.', 'KN 1 Avenue, Kigali', 'hotel-dining.jpg', 'Hotel Food & Services'],
+  ['Hotel des Mille Collines', 'Hotel', 'Dining, accommodation, events, airport transfer, wellness, and room service.', 'KN 6 Avenue, Kigali', 'hotel-lounge.jpg', 'Hotel Food & Services'],
+  ['The Retreat by Heaven', 'Hotel', 'Boutique dining, rooms, events, transfers, spa, and personalized room service.', 'Kigali, Rwanda', 'hotel-dining.jpg', 'Hotel Food & Services'],
+  ['Ubumwe Grande Hotel', 'Hotel', 'Hotel dining, rooms, conferences, airport transfer, spa, and room service.', 'KN 1 Road, Kigali', 'hotel-lounge.jpg', 'Hotel Food & Services']
+].map(([title, listingType, description, location, image, foodSection], index) => ({
   id: `audiva-food-${index + 1}`,
   title,
   description,
@@ -57,6 +57,7 @@ const AUDIVA_FOOD_OFFERS = [
   price: 'View opening hours & menu',
   location,
   listingType,
+  foodSection,
   image: `/images/food/${image}`,
   imageAlt: `${title} ${listingType.toLowerCase()} in Kigali`,
   mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${title}, Kigali, Rwanda`)}`,
@@ -437,9 +438,20 @@ function marketplacePage(req, offers, query) {
     : AUDIVA_FOOD_OFFERS.filter((offer) => !term || [offer.title, offer.description, offer.category, offer.location, offer.listingType]
       .some((value) => String(value).toLowerCase().includes(term)));
   const marketplaceOffers = [...foodOffers, ...serviceOffers, ...offers];
-  const cards = marketplaceOffers.length
-    ? marketplaceOffers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')
-    : `<p class="empty-state">${escapeHtml(text(language, 'noOffers'))}</p>`;
+  const cards = category === 'Food' && marketplaceOffers.length
+    ? [
+        ['Restaurant Dining', 'Restaurant dining options in Kigali.', 'Dining'],
+        ['Hotel Food & Services', 'Hotel dining, rooms, events, airport transfer, spa, and room service.', 'Hotel Food & Services']
+      ].map(([title, description, sectionKey]) => {
+        const sectionOffers = marketplaceOffers.filter((offer) => offer.foodSection === sectionKey);
+        return sectionOffers.length ? `<section class="directory-section">
+          <div class="directory-heading"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(description)}</p></div>
+          <div class="offer-grid">${sectionOffers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')}</div>
+        </section>` : '';
+      }).join('')
+    : marketplaceOffers.length
+      ? `<div class="offer-grid">${marketplaceOffers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')}</div>`
+      : `<p class="empty-state">${escapeHtml(text(language, 'noOffers'))}</p>`;
   const searchValue = escapeHtml(query);
   return page(text(language, 'marketplaceTitle'), `<div class="site-page">
     ${siteNavigation(language, { signedIn: Boolean(user), admin })}
@@ -458,7 +470,7 @@ function marketplacePage(req, offers, query) {
         return `<a class="category-chip${active ? ' active' : ''}" href="${escapeHtml(href)}">${escapeHtml(item === 'All Categories' ? text(language, 'allCategories') : categoryLabel(language, item))}</a>`;
       }).join('')}
     </nav>
-    <section class="offer-grid" aria-label="${escapeHtml(text(language, 'marketplaceTitle'))}">${cards}</section>
+    <section class="marketplace-results" aria-label="${escapeHtml(text(language, 'marketplaceTitle'))}">${cards}</section>
   </div>`, { bodyClass: 'site-body', language, returnTo: req.originalUrl });
 }
 

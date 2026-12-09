@@ -149,6 +149,9 @@ test('Food category includes curated Kigali restaurants and hotels', async (t) =
   assert.match(html, /View on map/);
   assert.match(html, /src="\/images\/food\/restaurant-dining\.jpg"/);
   assert.match(html, /src="\/images\/food\/hotel-dining\.jpg"/);
+  assert.match(html, /Restaurant Dining/);
+  assert.match(html, /Hotel Food &amp; Services|Hotel Food & Services/);
+  assert.match(html, /room reservations/);
 });
 
 test('curated category listings stay hidden until their category is selected', async (t) => {
