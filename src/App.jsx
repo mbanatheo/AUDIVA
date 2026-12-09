@@ -82,6 +82,55 @@ const audivaFoodOffers = [
   isAudivaDirectory: true
 }));
 
+const audivaArtsOffers = [
+  ['Inema Arts Center', 'Arts center', 'Contemporary African art, exhibitions, workshops, and performances.', 'Kigali, Rwanda', 'art-gallery.jpg'],
+  ['Ivuka Arts Kigali', 'Art gallery', 'Original Rwandan art, painting, sculpture, and artist collaborations.', 'Kigali, Rwanda', 'creative-workshop.jpg'],
+  ['Niyo Arts Gallery', 'Art gallery', 'Art gallery showcasing Rwandan artists and cultural programs.', 'Kigali, Rwanda', 'art-gallery.jpg'],
+  ['Azizi Life', 'Craft collective', 'Handmade baskets, jewelry, decor, and community artisan experiences.', 'Kigali, Rwanda', 'artisan-work.jpg'],
+  ['Gahaya Links', 'Craft producer', 'Rwandan handwoven products made by women artisan cooperatives.', 'Rwamagana, Rwanda', 'craft-market.jpg'],
+  ['Caplaki Craft Village', 'Craft market', 'Multiple stalls selling traditional crafts, art, carvings, textiles, and souvenirs.', 'Kigali, Rwanda', 'craft-market.jpg'],
+  ['Kigali Cultural Village', 'Craft market', 'Local crafts and cultural products in Rwanda.', 'Kigali, Rwanda', 'artisan-work.jpg'],
+  ['Rwanda Clothing', 'Fashion & craft', 'Rwandan-inspired fashion and locally made clothing.', 'Kigali, Rwanda', 'creative-workshop.jpg']
+].map(([title, listingType, description, location, image], index) => ({
+  id: `audiva-arts-${index + 1}`,
+  title,
+  description,
+  category: 'Arts & crafts',
+  price: 'View opening hours & contact',
+  location,
+  listingType,
+  foodSection: 'Arts & Crafts',
+  image: `/images/arts/${image}`,
+  imageAlt: `${title} arts and crafts in Rwanda`,
+  mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${title}, Rwanda`)}`,
+  isAudivaDirectory: true
+}));
+
+const audivaHomeOffers = [
+  ['Century Real Estate Rwanda', 'Real estate', 'Residential and commercial property sales, rentals, and management.', 'Kigali, Rwanda', 'real-estate.jpg', 'Real Estate'],
+  ['Kigali Immo', 'Real estate', 'Property listings, rentals, and real-estate services in Kigali.', 'Kigali, Rwanda', 'property.jpg', 'Real Estate'],
+  ['First Rwanda Realty', 'Real estate', 'Real-estate advisory, property sales, rentals, and development.', 'Kigali, Rwanda', 'real-estate.jpg', 'Real Estate'],
+  ['Mpore Real Estate', 'Real estate', 'Homes, apartments, land, and commercial property services.', 'Kigali, Rwanda', 'property.jpg', 'Real Estate'],
+  ['Rwandan Real Estate Group', 'Real estate', 'Property sales, rentals, and investment opportunities.', 'Kigali, Rwanda', 'real-estate.jpg', 'Real Estate'],
+  ['Repub Lounge', 'Bar', 'Dining, drinks, lounge, and nightlife experience.', 'Kacyiru, Kigali', 'nightlife.jpg', 'Bars & Nightlife'],
+  ['Pili Pili', 'Bar & restaurant', 'Rooftop bar, dining, and Kigali views.', 'Rebero, Kigali', 'bar.jpg', 'Bars & Nightlife'],
+  ['People Cocktail Bar', 'Bar', 'Cocktails and evening entertainment in Kigali.', 'Kigali, Rwanda', 'bar.jpg', 'Bars & Nightlife'],
+  ['The Hut', 'Bar & restaurant', 'Restaurant, bar, drinks, and social dining.', 'Kacyiru, Kigali', 'nightlife.jpg', 'Bars & Nightlife']
+].map(([title, listingType, description, location, image, homeSection], index) => ({
+  id: `audiva-home-${index + 1}`,
+  title,
+  description,
+  category: 'Home',
+  price: listingType.includes('Real estate') ? 'View properties & contact' : 'View opening hours & menu',
+  location,
+  listingType,
+  homeSection,
+  image: `/images/home/${image}`,
+  imageAlt: `${title} in Rwanda`,
+  mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${title}, Rwanda`)}`,
+  isAudivaDirectory: true
+}));
+
 const translations = {
   en: {
     login: 'Client Login', marketplace: 'Marketplace', admin: 'Admin Dashboard', contact: 'Contact',
@@ -174,6 +223,10 @@ function App() {
       ? audivaFoodOffers
       : category === 'Services'
         ? audivaServiceOffers
+        : category === 'Arts & crafts'
+          ? audivaArtsOffers
+          : category === 'Home'
+            ? audivaHomeOffers
         : [];
     return [...categoryOffers, ...offers].filter((offer) => {
       const matchesCategory = category === 'All Categories' || offer.category === category;
@@ -407,6 +460,46 @@ function App() {
         <div className="header-actions">
           {user ? (
             <button className="button button-outline" onClick={() => setDialog('account')}>{user.email}</button>
+          ) : category === 'Arts & crafts' ? (
+            <div className="directory-section">
+              <div className="directory-heading"><h3>Rwanda Arts & Crafts</h3><p>A curated selection of galleries, craft cooperatives, markets, and creative businesses across Rwanda.</p></div>
+              <div className="offer-grid">
+                {visibleOffers.map((offer) => (
+                  <article className="offer-card" key={offer.id}>
+                    <div className="offer-topline"><span className="offer-tag">{offer.category}</span><span className="offer-location">{offer.location}</span></div>
+                    {offer.listingType && <span className="offer-listing-type">{offer.listingType}</span>}
+                    {offer.image && <img className="offer-image" src={offer.image} alt={offer.imageAlt} loading="lazy" decoding="async" />}
+                    <h3>{offer.title}</h3><p>{offer.description}</p>
+                    <div className="offer-bottom"><strong>{offer.price}</strong><a className="button button-accent" href={offer.mapUrl} target="_blank" rel="noreferrer">View on map</a></div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ) : category === 'Home' ? (
+            <div className="home-directory">
+              {[
+                ['Real Estate', 'Property agencies and real-estate services across Rwanda.', 'Real Estate'],
+                ['Bars & Nightlife', 'Bars and nightlife venues in Rwanda.', 'Bars & Nightlife']
+              ].map(([sectionTitle, sectionIntro, sectionKey]) => {
+                const sectionOffers = visibleOffers.filter((offer) => offer.homeSection === sectionKey);
+                return sectionOffers.length ? (
+                  <section className="directory-section" key={sectionKey}>
+                    <div className="directory-heading"><h3>{sectionTitle}</h3><p>{sectionIntro}</p></div>
+                    <div className="offer-grid">
+                      {sectionOffers.map((offer) => (
+                        <article className="offer-card" key={offer.id}>
+                          <div className="offer-topline"><span className="offer-tag">{offer.category}</span><span className="offer-location">{offer.location}</span></div>
+                          {offer.listingType && <span className="offer-listing-type">{offer.listingType}</span>}
+                          {offer.image && <img className="offer-image" src={offer.image} alt={offer.imageAlt} loading="lazy" decoding="async" />}
+                          <h3>{offer.title}</h3><p>{offer.description}</p>
+                          <div className="offer-bottom"><strong>{offer.price}</strong><a className="button button-accent" href={offer.mapUrl} target="_blank" rel="noreferrer">View on map</a></div>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                ) : null;
+              })}
+            </div>
           ) : (
             <button className="button button-outline" onClick={() => { setAuthMode('login'); setDialog('login'); }}>
               {text.login}

@@ -154,6 +154,25 @@ test('Food category includes curated Kigali restaurants and hotels', async (t) =
   assert.match(html, /room reservations/);
 });
 
+test('Arts & crafts and Home include curated Rwanda directories', async (t) => {
+  const baseUrl = await startTestServer(t, { query: async () => ({ rows: [] }) });
+
+  const artsResponse = await fetch(`${baseUrl}/marketplace?category=Arts%20%26%20crafts`);
+  const artsHtml = await artsResponse.text();
+  assert.equal(artsResponse.status, 200);
+  assert.match(artsHtml, /Inema Arts Center/);
+  assert.match(artsHtml, /Gahaya Links/);
+  assert.match(artsHtml, /Rwanda Arts &amp; Crafts|Rwanda Arts & Crafts/);
+
+  const homeResponse = await fetch(`${baseUrl}/marketplace?category=Home`);
+  const homeHtml = await homeResponse.text();
+  assert.equal(homeResponse.status, 200);
+  assert.match(homeHtml, /Real Estate/);
+  assert.match(homeHtml, /Bars &amp; Nightlife|Bars & Nightlife/);
+  assert.match(homeHtml, /Century Real Estate Rwanda/);
+  assert.match(homeHtml, /Repub Lounge/);
+});
+
 test('curated category listings stay hidden until their category is selected', async (t) => {
   const baseUrl = await startTestServer(t, { query: async () => ({ rows: [] }) });
   const response = await fetch(`${baseUrl}/marketplace`);

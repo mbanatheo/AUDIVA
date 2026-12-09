@@ -63,6 +63,55 @@ const AUDIVA_FOOD_OFFERS = [
   mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${title}, Kigali, Rwanda`)}`,
   isAudivaDirectory: true
 }));
+
+const AUDIVA_ARTS_OFFERS = [
+  ['Inema Arts Center', 'Arts center', 'Contemporary African art, exhibitions, workshops, and performances.', 'Kigali, Rwanda', 'art-gallery.jpg'],
+  ['Ivuka Arts Kigali', 'Art gallery', 'Original Rwandan art, painting, sculpture, and artist collaborations.', 'Kigali, Rwanda', 'creative-workshop.jpg'],
+  ['Niyo Arts Gallery', 'Art gallery', 'Art gallery showcasing Rwandan artists and cultural programs.', 'Kigali, Rwanda', 'art-gallery.jpg'],
+  ['Azizi Life', 'Craft collective', 'Handmade baskets, jewelry, decor, and community artisan experiences.', 'Kigali, Rwanda', 'artisan-work.jpg'],
+  ['Gahaya Links', 'Craft producer', 'Rwandan handwoven products made by women artisan cooperatives.', 'Rwamagana, Rwanda', 'craft-market.jpg'],
+  ['Caplaki Craft Village', 'Craft market', 'Multiple stalls selling crafts, art, carvings, textiles, and souvenirs.', 'Kigali, Rwanda', 'craft-market.jpg'],
+  ['Kigali Cultural Village', 'Craft market', 'Local crafts and cultural products in Rwanda.', 'Kigali, Rwanda', 'artisan-work.jpg'],
+  ['Rwanda Clothing', 'Fashion & craft', 'Rwandan-inspired fashion and locally made clothing.', 'Kigali, Rwanda', 'creative-workshop.jpg']
+].map(([title, listingType, description, location, image], index) => ({
+  id: `audiva-arts-${index + 1}`,
+  title,
+  description,
+  category: 'Arts & crafts',
+  price: 'View opening hours & contact',
+  location,
+  listingType,
+  directorySection: 'Arts & Crafts',
+  image: `/images/arts/${image}`,
+  imageAlt: `${title} arts and crafts in Rwanda`,
+  mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${title}, Rwanda`)}`,
+  isAudivaDirectory: true
+}));
+
+const AUDIVA_HOME_OFFERS = [
+  ['Century Real Estate Rwanda', 'Real estate', 'Residential and commercial property sales, rentals, and management.', 'Kigali, Rwanda', 'real-estate.jpg', 'Real Estate'],
+  ['Kigali Immo', 'Real estate', 'Property listings, rentals, and real-estate services in Kigali.', 'Kigali, Rwanda', 'property.jpg', 'Real Estate'],
+  ['First Rwanda Realty', 'Real estate', 'Real-estate advisory, property sales, rentals, and development.', 'Kigali, Rwanda', 'real-estate.jpg', 'Real Estate'],
+  ['Mpore Real Estate', 'Real estate', 'Homes, apartments, land, and commercial property services.', 'Kigali, Rwanda', 'property.jpg', 'Real Estate'],
+  ['Rwandan Real Estate Group', 'Real estate', 'Property sales, rentals, and investment opportunities.', 'Kigali, Rwanda', 'real-estate.jpg', 'Real Estate'],
+  ['Repub Lounge', 'Bar', 'Dining, drinks, lounge, and nightlife experience.', 'Kacyiru, Kigali', 'nightlife.jpg', 'Bars & Nightlife'],
+  ['Pili Pili', 'Bar & restaurant', 'Rooftop bar, dining, and Kigali views.', 'Rebero, Kigali', 'bar.jpg', 'Bars & Nightlife'],
+  ['People Cocktail Bar', 'Bar', 'Cocktails and evening entertainment in Kigali.', 'Kigali, Rwanda', 'bar.jpg', 'Bars & Nightlife'],
+  ['The Hut', 'Bar & restaurant', 'Restaurant, bar, drinks, and social dining.', 'Kacyiru, Kigali', 'nightlife.jpg', 'Bars & Nightlife']
+].map(([title, listingType, description, location, image, directorySection], index) => ({
+  id: `audiva-home-${index + 1}`,
+  title,
+  description,
+  category: 'Home',
+  price: listingType === 'Real estate' ? 'View properties & contact' : 'View opening hours & menu',
+  location,
+  listingType,
+  directorySection,
+  image: `/images/home/${image}`,
+  imageAlt: `${title} in Rwanda`,
+  mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${title}, Rwanda`)}`,
+  isAudivaDirectory: true
+}));
 const COPY = {
   en: {
     memberAccess: 'Member access', language: 'Language', services: 'Services', marketplace: 'Marketplace',
@@ -437,9 +486,18 @@ function marketplacePage(req, offers, query) {
     ? []
     : AUDIVA_FOOD_OFFERS.filter((offer) => !term || [offer.title, offer.description, offer.category, offer.location, offer.listingType]
       .some((value) => String(value).toLowerCase().includes(term)));
-  const marketplaceOffers = [...foodOffers, ...serviceOffers, ...offers];
-  const cards = category === 'Food' && marketplaceOffers.length
-    ? [
+  const artsOffers = category !== 'Arts & crafts'
+    ? []
+    : AUDIVA_ARTS_OFFERS.filter((offer) => !term || [offer.title, offer.description, offer.category, offer.location, offer.listingType]
+      .some((value) => String(value).toLowerCase().includes(term)));
+  const homeOffers = category !== 'Home'
+    ? []
+    : AUDIVA_HOME_OFFERS.filter((offer) => !term || [offer.title, offer.description, offer.category, offer.location, offer.listingType]
+      .some((value) => String(value).toLowerCase().includes(term)));
+  const marketplaceOffers = [...foodOffers, ...artsOffers, ...homeOffers, ...serviceOffers, ...offers];
+  const cards = marketplaceOffers.length
+    ? category === 'Food'
+      ? [
         ['Restaurant Dining', 'Restaurant dining options in Kigali.', 'Dining'],
         ['Hotel Food & Services', 'Hotel dining, rooms, events, airport transfer, spa, and room service.', 'Hotel Food & Services']
       ].map(([title, description, sectionKey]) => {
@@ -449,9 +507,21 @@ function marketplacePage(req, offers, query) {
           <div class="offer-grid">${sectionOffers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')}</div>
         </section>` : '';
       }).join('')
-    : marketplaceOffers.length
-      ? `<div class="offer-grid">${marketplaceOffers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')}</div>`
-      : `<p class="empty-state">${escapeHtml(text(language, 'noOffers'))}</p>`;
+      : category === 'Arts & crafts'
+        ? `<section class="directory-section"><div class="directory-heading"><h2>Rwanda Arts & Crafts</h2><p>A curated selection of galleries, craft cooperatives, markets, and creative businesses across Rwanda.</p></div><div class="offer-grid">${marketplaceOffers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')}</div></section>`
+        : category === 'Home'
+          ? [
+              ['Real Estate', 'Property agencies and real-estate services across Rwanda.', 'Real Estate'],
+              ['Bars & Nightlife', 'Bars and nightlife venues in Rwanda.', 'Bars & Nightlife']
+            ].map(([title, description, sectionKey]) => {
+              const sectionOffers = marketplaceOffers.filter((offer) => offer.directorySection === sectionKey);
+              return sectionOffers.length ? `<section class="directory-section">
+                <div class="directory-heading"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(description)}</p></div>
+                <div class="offer-grid">${sectionOffers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')}</div>
+              </section>` : '';
+            }).join('')
+          : `<div class="offer-grid">${marketplaceOffers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')}</div>`
+    : `<p class="empty-state">${escapeHtml(text(language, 'noOffers'))}</p>`;
   const searchValue = escapeHtml(query);
   return page(text(language, 'marketplaceTitle'), `<div class="site-page">
     ${siteNavigation(language, { signedIn: Boolean(user), admin })}
