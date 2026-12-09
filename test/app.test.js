@@ -133,8 +133,6 @@ test('marketplace renders approved listings and searches only published offers',
   assert.equal(response.status, 200);
   assert.match(html, /Locally grown coffee beans/);
   assert.match(html, /href="tel:\+250781357833"/);
-  assert.match(html, /src="\/images\/services\/social-media\.jpg"/);
-  assert.match(html, /Social Media Management/);
   assert.match(queries[0].sql, /WHERE status = 'approved'/);
   assert.deepEqual(queries[0].params, ['Kigali', '%Kigali%']);
 });
@@ -151,6 +149,16 @@ test('Food category includes curated Kigali restaurants and hotels', async (t) =
   assert.match(html, /View on map/);
   assert.match(html, /src="\/images\/food\/restaurant-dining\.jpg"/);
   assert.match(html, /src="\/images\/food\/hotel-dining\.jpg"/);
+});
+
+test('curated category listings stay hidden until their category is selected', async (t) => {
+  const baseUrl = await startTestServer(t, { query: async () => ({ rows: [] }) });
+  const response = await fetch(`${baseUrl}/marketplace`);
+  const html = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.doesNotMatch(html, /The Hut/);
+  assert.doesNotMatch(html, /Social Media Management/);
 });
 
 test('seller offer submission and admin dashboard require sign-in', async (t) => {

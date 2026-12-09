@@ -168,13 +168,20 @@ function App() {
     () => cartIds.map((id) => offers.find((offer) => String(offer.id) === String(id))).filter(Boolean),
     [cartIds, offers]
   );
-  const visibleOffers = useMemo(() => [...audivaFoodOffers, ...audivaServiceOffers, ...offers].filter((offer) => {
-    const matchesCategory = category === 'All Categories' || offer.category === category;
+  const visibleOffers = useMemo(() => {
+    const categoryOffers = category === 'Food'
+      ? audivaFoodOffers
+      : category === 'Services'
+        ? audivaServiceOffers
+        : [];
+    return [...categoryOffers, ...offers].filter((offer) => {
+      const matchesCategory = category === 'All Categories' || offer.category === category;
     const term = query.toLowerCase();
     const matchesQuery = !term || [offer.title, offer.description, offer.category, offer.location]
       .some((value) => String(value || '').toLowerCase().includes(term));
-    return matchesCategory && matchesQuery;
-  }), [category, offers, query]);
+      return matchesCategory && matchesQuery;
+    });
+  }, [category, offers, query]);
 
   useEffect(() => {
     localStorage.setItem('audiva.cart', JSON.stringify(cartIds));

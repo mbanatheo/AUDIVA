@@ -428,11 +428,11 @@ function marketplacePage(req, offers, query) {
   const admin = Boolean(user && req.isAdmin);
   const csrfToken = csrfTokenFor(req);
   const term = query.toLowerCase();
-  const serviceOffers = category && category !== 'Services'
+  const serviceOffers = category !== 'Services'
     ? []
     : AUDIVA_SERVICE_OFFERS.filter((offer) => !term || [offer.title, offer.description, offer.category, offer.location]
       .some((value) => String(value).toLowerCase().includes(term)));
-  const foodOffers = category && category !== 'Food'
+  const foodOffers = category !== 'Food'
     ? []
     : AUDIVA_FOOD_OFFERS.filter((offer) => !term || [offer.title, offer.description, offer.category, offer.location, offer.listingType]
       .some((value) => String(value).toLowerCase().includes(term)));
