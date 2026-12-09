@@ -146,6 +146,8 @@ test('Food category includes curated Kigali restaurants and hotels', async (t) =
   assert.match(html, /The Hut/);
   assert.match(html, /Kigali Serena Hotel/);
   assert.match(html, /Hotel des Mille Collines/);
+  assert.match(html, /Four Points by Sheraton Kigali/);
+  assert.match(html, /Question Coffee/);
   assert.match(html, /View on map/);
   assert.match(html, /src="\/images\/food\/restaurant-dining\.jpg"/);
   assert.match(html, /src="\/images\/food\/hotel-dining\.jpg"/);
@@ -162,6 +164,7 @@ test('Arts & crafts and Home include curated Rwanda directories', async (t) => {
   assert.equal(artsResponse.status, 200);
   assert.match(artsHtml, /Inema Arts Center/);
   assert.match(artsHtml, /Gahaya Links/);
+  assert.match(artsHtml, /Wood &amp; Weave Rwanda|Wood & Weave Rwanda/);
   assert.match(artsHtml, /Rwanda Arts &amp; Crafts|Rwanda Arts & Crafts/);
 
   const homeResponse = await fetch(`${baseUrl}/marketplace?category=Home`);
@@ -171,6 +174,8 @@ test('Arts & crafts and Home include curated Rwanda directories', async (t) => {
   assert.match(homeHtml, /Bars &amp; Nightlife|Bars & Nightlife/);
   assert.match(homeHtml, /Century Real Estate Rwanda/);
   assert.match(homeHtml, /Repub Lounge/);
+  assert.match(homeHtml, /Habitat Homes Kigali/);
+  assert.match(homeHtml, /Lemigo Sky Bar/);
 });
 
 test('curated category listings stay hidden until their category is selected', async (t) => {

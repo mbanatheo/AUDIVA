@@ -66,7 +66,15 @@ const audivaFoodOffers = [
   ['Radisson Blu Hotel & Convention Centre', 'Hotel', 'Hotel dining, rooms, conferences, airport transfer, wellness, and room service.', 'KN 1 Avenue, Kigali', 'hotel-dining.jpg', 'Hotel Food & Services'],
   ['Hotel des Mille Collines', 'Hotel', 'Dining, accommodation, events, airport transfer, wellness, and room service.', 'KN 6 Avenue, Kigali', 'hotel-lounge.jpg', 'Hotel Food & Services'],
   ['The Retreat by Heaven', 'Hotel', 'Boutique dining, rooms, events, transfers, spa, and personalized room service.', 'Kigali, Rwanda', 'hotel-dining.jpg', 'Hotel Food & Services'],
-  ['Ubumwe Grande Hotel', 'Hotel', 'Hotel dining, rooms, conferences, airport transfer, spa, and room service.', 'KN 1 Road, Kigali', 'hotel-lounge.jpg', 'Hotel Food & Services']
+  ['Ubumwe Grande Hotel', 'Hotel', 'Hotel dining, rooms, conferences, airport transfer, spa, and room service.', 'KN 1 Road, Kigali', 'hotel-lounge.jpg', 'Hotel Food & Services'],
+  ['Heaven Restaurant', 'Restaurant', 'Contemporary dining and curated Kigali hospitality.', 'Kigali, Rwanda', 'restaurant-dining.jpg', 'Dining'],
+  ['Poivre Noir', 'Restaurant', 'International cuisine in Kigali.', 'Kigali, Rwanda', 'restaurant-table.jpg', 'Dining'],
+  ['Coco Wellness Bar', 'Restaurant', 'Healthy drinks and light dining in Kigali.', 'Kigali, Rwanda', 'food-spread.jpg', 'Dining'],
+  ['Fusion Restaurant', 'Restaurant', 'Pan-African and international dining.', 'Kigali, Rwanda', 'restaurant-dining.jpg', 'Dining'],
+  ['Burrow Restaurant', 'Restaurant', 'Casual dining and social meals.', 'Kigali, Rwanda', 'restaurant-table.jpg', 'Dining'],
+  ['Four Points by Sheraton Kigali', 'Hotel', 'Hotel dining, rooms, events, airport transfer, and guest services.', 'Kigali, Rwanda', 'hotel-lounge.jpg', 'Hotel Food & Services'],
+  ['Five To Go', 'Cafe', 'Coffee, baked goods, and casual Kigali dining.', 'Kigali, Rwanda', 'food-spread.jpg', 'Dining'],
+  ['Question Coffee', 'Cafe', 'Rwandan specialty coffee and café experience.', 'Kigali, Rwanda', 'food-spread.jpg', 'Dining']
 ].map(([title, listingType, description, location, image, foodSection], index) => ({
   id: `audiva-food-${index + 1}`,
   title,
@@ -90,7 +98,18 @@ const audivaArtsOffers = [
   ['Gahaya Links', 'Craft producer', 'Rwandan handwoven products made by women artisan cooperatives.', 'Rwamagana, Rwanda', 'craft-market.jpg'],
   ['Caplaki Craft Village', 'Craft market', 'Multiple stalls selling traditional crafts, art, carvings, textiles, and souvenirs.', 'Kigali, Rwanda', 'craft-market.jpg'],
   ['Kigali Cultural Village', 'Craft market', 'Local crafts and cultural products in Rwanda.', 'Kigali, Rwanda', 'artisan-work.jpg'],
-  ['Rwanda Clothing', 'Fashion & craft', 'Rwandan-inspired fashion and locally made clothing.', 'Kigali, Rwanda', 'creative-workshop.jpg']
+  ['Rwanda Clothing', 'Fashion & craft', 'Rwandan-inspired fashion and locally made clothing.', 'Kigali, Rwanda', 'creative-workshop.jpg'],
+  ['Kigali Canvas', 'Art studio', 'Painting, art workshops, and creative events.', 'Kigali, Rwanda', 'art-gallery.jpg'],
+  ['Iris Art Gallery', 'Art gallery', 'Contemporary and traditional Rwandan artwork.', 'Kigali, Rwanda', 'art-gallery.jpg'],
+  ['Kigali Artisan Market', 'Craft market', 'Curated handmade crafts and souvenirs.', 'Kigali, Rwanda', 'craft-market.jpg'],
+  ['Nyamirambo Women Center', 'Craft collective', 'Craft workshops, textiles, and community-made products.', 'Nyamirambo, Kigali', 'artisan-work.jpg'],
+  ['Impundu Craft', 'Craft producer', 'Handmade Rwandan decor and artisan gifts.', 'Kigali, Rwanda', 'craft-market.jpg'],
+  ['Abaasa Art', 'Art studio', 'Contemporary art, design, and creative workshops.', 'Kigali, Rwanda', 'creative-workshop.jpg'],
+  ['Rwanda Art Museum', 'Museum', 'National art, heritage exhibitions, and cultural displays.', 'Kanombe, Kigali', 'art-gallery.jpg'],
+  ['Intore Cultural Village', 'Cultural craft', 'Traditional dance, crafts, and cultural experiences.', 'Kigali, Rwanda', 'artisan-work.jpg'],
+  ['Made in Rwanda Gallery', 'Craft gallery', 'Local fashion, decor, art, and Made in Rwanda products.', 'Kigali, Rwanda', 'craft-market.jpg'],
+  ['Kigali Creative Arts Studio', 'Creative studio', 'Artist-led classes, exhibitions, and craft sessions.', 'Kigali, Rwanda', 'creative-workshop.jpg'],
+  ['Wood & Weave Rwanda', 'Craft producer', 'Handmade woodwork, woven products, and local decor.', 'Rwanda', 'artisan-work.jpg']
 ].map(([title, listingType, description, location, image], index) => ({
   id: `audiva-arts-${index + 1}`,
   title,
@@ -115,7 +134,18 @@ const audivaHomeOffers = [
   ['Repub Lounge', 'Bar', 'Dining, drinks, lounge, and nightlife experience.', 'Kacyiru, Kigali', 'nightlife.jpg', 'Bars & Nightlife'],
   ['Pili Pili', 'Bar & restaurant', 'Rooftop bar, dining, and Kigali views.', 'Rebero, Kigali', 'bar.jpg', 'Bars & Nightlife'],
   ['People Cocktail Bar', 'Bar', 'Cocktails and evening entertainment in Kigali.', 'Kigali, Rwanda', 'bar.jpg', 'Bars & Nightlife'],
-  ['The Hut', 'Bar & restaurant', 'Restaurant, bar, drinks, and social dining.', 'Kacyiru, Kigali', 'nightlife.jpg', 'Bars & Nightlife']
+  ['The Hut', 'Bar & restaurant', 'Restaurant, bar, drinks, and social dining.', 'Kacyiru, Kigali', 'nightlife.jpg', 'Bars & Nightlife'],
+  ['Kigali Sky Lounge', 'Bar', 'Panoramic drinks and evening hospitality.', 'Kigali, Rwanda', 'nightlife.jpg', 'Bars & Nightlife'],
+  ['Bourbon Bar Kigali', 'Bar', 'Social drinks and casual nightlife.', 'Kigali, Rwanda', 'bar.jpg', 'Bars & Nightlife'],
+  ['K-East Rooftop', 'Bar', 'Rooftop dining and drinks.', 'Kigali, Rwanda', 'nightlife.jpg', 'Bars & Nightlife'],
+  ['Sundowner Kigali', 'Bar', 'Outdoor drinks and social evenings.', 'Kigali, Rwanda', 'bar.jpg', 'Bars & Nightlife'],
+  ['Lemigo Sky Bar', 'Bar', 'Hotel bar and evening drinks.', 'Kigali, Rwanda', 'nightlife.jpg', 'Bars & Nightlife'],
+  ['Beverly Hills Apartments', 'Real estate', 'Residential apartments and property rentals.', 'Kigali, Rwanda', 'property.jpg', 'Real Estate'],
+  ['Kigali City Properties', 'Real estate', 'Homes, land, apartments, and commercial listings.', 'Kigali, Rwanda', 'real-estate.jpg', 'Real Estate'],
+  ['Green Hills Realty', 'Real estate', 'Residential and commercial real-estate services.', 'Rwanda', 'property.jpg', 'Real Estate'],
+  ['Aquila Real Estate Rwanda', 'Real estate', 'Property advisory, sales, rentals, and management.', 'Kigali, Rwanda', 'real-estate.jpg', 'Real Estate'],
+  ['Rwanda Property Centre', 'Real estate', 'Property search and local real-estate opportunities.', 'Kigali, Rwanda', 'property.jpg', 'Real Estate'],
+  ['Habitat Homes Kigali', 'Real estate', 'Residential homes and apartment rentals.', 'Kigali, Rwanda', 'real-estate.jpg', 'Real Estate']
 ].map(([title, listingType, description, location, image, homeSection], index) => ({
   id: `audiva-home-${index + 1}`,
   title,
