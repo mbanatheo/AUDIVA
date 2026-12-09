@@ -309,6 +309,7 @@ main {
 .offer-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .offer-tag { padding: 6px 10px; border-radius: 999px; background: var(--pale-gold); font-size: .7rem; font-weight: 800; }
 .offer-location { color: var(--muted); font-size: .77rem; }
+.offer-listing-type { width: fit-content; margin-top: 12px; color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .offer-image { width: 100%; aspect-ratio: 16 / 9; margin-top: 14px; display: block; border-radius: 10px; object-fit: cover; }
 .offer-card h3 { margin: 14px 0 8px; font-size: 1.2rem; }
 .offer-card > p { flex: 1; margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.65; }

@@ -35,6 +35,33 @@ const AUDIVA_SERVICE_OFFERS = [
   imageAlt,
   isAudivaService: true
 }));
+
+const AUDIVA_FOOD_OFFERS = [
+  ['The Hut', 'Restaurant', 'Restaurant and bar in Kacyiru.', 'Kacyiru, Kigali', 'restaurant-dining.jpg'],
+  ['Repub Lounge', 'Restaurant', 'Popular dining and lounge experience in Kigali.', 'Kacyiru, Kigali', 'restaurant-table.jpg'],
+  ['Pili Pili', 'Restaurant', 'Rooftop dining with views over Kigali.', 'Rebero, Kigali', 'restaurant-rooftop.jpg'],
+  ['Brachetto Restaurant', 'Restaurant', 'Italian dining in a relaxed Kigali setting.', 'Kacyiru, Kigali', 'restaurant-table.jpg'],
+  ['Meze Fresh', 'Restaurant', 'Fresh Mexican-inspired meals and bowls.', 'Kigali, Rwanda', 'food-spread.jpg'],
+  ['Khana Khazana', 'Restaurant', 'Indian cuisine served in Kigali.', 'Kimihurura, Kigali', 'restaurant-dining.jpg'],
+  ['Kigali Serena Hotel', 'Hotel', 'Hotel dining, restaurant, and event facilities.', 'KN 3 Avenue, Kigali', 'hotel-dining.jpg'],
+  ['Kigali Marriott Hotel', 'Hotel', 'International dining and hotel services.', 'KN 3 Avenue, Kigali', 'hotel-lounge.jpg'],
+  ['Radisson Blu Hotel & Convention Centre', 'Hotel', 'Hotel restaurants and conference dining.', 'KN 1 Avenue, Kigali', 'hotel-dining.jpg'],
+  ['Hotel des Mille Collines', 'Hotel', 'Hotel dining and hospitality in central Kigali.', 'KN 6 Avenue, Kigali', 'hotel-lounge.jpg'],
+  ['The Retreat by Heaven', 'Hotel', 'Boutique hotel with locally inspired dining.', 'Kigali, Rwanda', 'hotel-dining.jpg'],
+  ['Ubumwe Grande Hotel', 'Hotel', 'Hotel dining and accommodation in Kigali.', 'KN 1 Road, Kigali', 'hotel-lounge.jpg']
+].map(([title, listingType, description, location, image], index) => ({
+  id: `audiva-food-${index + 1}`,
+  title,
+  description,
+  category: 'Food',
+  price: 'View opening hours & menu',
+  location,
+  listingType,
+  image: `/images/food/${image}`,
+  imageAlt: `${title} ${listingType.toLowerCase()} in Kigali`,
+  mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${title}, Kigali, Rwanda`)}`,
+  isAudivaDirectory: true
+}));
 const COPY = {
   en: {
     memberAccess: 'Member access', language: 'Language', services: 'Services', marketplace: 'Marketplace',
@@ -367,10 +394,12 @@ function statusLabel(language, status) {
 function offerCard(offer, language, { admin = false, signedIn = false, csrfToken = '' } = {}) {
   const phone = String(offer.contact_phone || '').replace(/[^\d+]/g, '');
   const price = offer.price ? `<p class="offer-price"><span>${escapeHtml(text(language, 'offerPrice'))}</span>${escapeHtml(offer.price)}</p>` : '';
-  const contact = offer.isAudivaService
+  const contact = offer.isAudivaDirectory
+    ? `<a class="offer-contact" href="${escapeHtml(offer.mapUrl)}" target="_blank" rel="noreferrer">View on map · ${escapeHtml(offer.listingType)}</a>`
+    : offer.isAudivaService
     ? `<a class="offer-contact" href="mailto:${encodeURIComponent(offer.contact_email)}?subject=${encodeURIComponent(`Request: ${offer.title}`)}">${escapeHtml(text(language, 'sellerContact'))}</a>`
     : phone ? `<a class="offer-contact" href="tel:${escapeHtml(phone)}">${escapeHtml(text(language, 'sellerContact'))}</a>` : '';
-  const cartAction = offer.isAudivaService ? '' : signedIn ? `<form class="cart-action" method="post" action="/cart/add">
+  const cartAction = offer.isAudivaService || offer.isAudivaDirectory ? '' : signedIn ? `<form class="cart-action" method="post" action="/cart/add">
     <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
     <input type="hidden" name="offerId" value="${escapeHtml(String(offer.id))}">
     <button type="submit">${escapeHtml(text(language, 'addToCart'))}</button>
@@ -383,7 +412,7 @@ function offerCard(offer, language, { admin = false, signedIn = false, csrfToken
     </form>
   </div>` : '';
   return `<article class="offer-card">
-    <div class="offer-card-heading"><span class="offer-category">${escapeHtml(categoryLabel(language, offer.category))}</span>${admin ? `<span class="offer-status">${escapeHtml(statusLabel(language, offer.status))}</span>` : ''}</div>
+    <div class="offer-card-heading"><span class="offer-category">${escapeHtml(categoryLabel(language, offer.category))}</span>${offer.listingType ? `<span class="offer-status">${escapeHtml(offer.listingType)}</span>` : admin ? `<span class="offer-status">${escapeHtml(statusLabel(language, offer.status))}</span>` : ''}</div>
     ${offer.image ? `<img class="offer-image" src="${escapeHtml(offer.image)}" alt="${escapeHtml(offer.imageAlt)}" loading="lazy" decoding="async">` : ''}
     <h2>${escapeHtml(offer.title)}</h2>
     <p>${escapeHtml(offer.description)}</p>
@@ -403,7 +432,11 @@ function marketplacePage(req, offers, query) {
     ? []
     : AUDIVA_SERVICE_OFFERS.filter((offer) => !term || [offer.title, offer.description, offer.category, offer.location]
       .some((value) => String(value).toLowerCase().includes(term)));
-  const marketplaceOffers = [...serviceOffers, ...offers];
+  const foodOffers = category && category !== 'Food'
+    ? []
+    : AUDIVA_FOOD_OFFERS.filter((offer) => !term || [offer.title, offer.description, offer.category, offer.location, offer.listingType]
+      .some((value) => String(value).toLowerCase().includes(term)));
+  const marketplaceOffers = [...foodOffers, ...serviceOffers, ...offers];
   const cards = marketplaceOffers.length
     ? marketplaceOffers.map((offer) => offerCard(offer, language, { signedIn: Boolean(user), csrfToken })).join('')
     : `<p class="empty-state">${escapeHtml(text(language, 'noOffers'))}</p>`;

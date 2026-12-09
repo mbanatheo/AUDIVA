@@ -54,6 +54,33 @@ const audivaServiceOffers = services.map((service, index) => ({
   isAudivaService: true
 }));
 
+const audivaFoodOffers = [
+  ['The Hut', 'Restaurant', 'Restaurant and bar in Kacyiru.', 'Kacyiru, Kigali', 'restaurant-dining.jpg'],
+  ['Repub Lounge', 'Restaurant', 'Popular dining and lounge experience in Kigali.', 'Kacyiru, Kigali', 'restaurant-table.jpg'],
+  ['Pili Pili', 'Restaurant', 'Rooftop dining with views over Kigali.', 'Rebero, Kigali', 'restaurant-rooftop.jpg'],
+  ['Brachetto Restaurant', 'Restaurant', 'Italian dining in a relaxed Kigali setting.', 'Kacyiru, Kigali', 'restaurant-table.jpg'],
+  ['Meze Fresh', 'Restaurant', 'Fresh Mexican-inspired meals and bowls.', 'Kigali, Rwanda', 'food-spread.jpg'],
+  ['Khana Khazana', 'Restaurant', 'Indian cuisine served in Kigali.', 'Kimihurura, Kigali', 'restaurant-dining.jpg'],
+  ['Kigali Serena Hotel', 'Hotel', 'Hotel dining, restaurant, and event facilities.', 'KN 3 Avenue, Kigali', 'hotel-dining.jpg'],
+  ['Kigali Marriott Hotel', 'Hotel', 'International dining and hotel services.', 'KN 3 Avenue, Kigali', 'hotel-lounge.jpg'],
+  ['Radisson Blu Hotel & Convention Centre', 'Hotel', 'Hotel restaurants and conference dining.', 'KN 1 Avenue, Kigali', 'hotel-dining.jpg'],
+  ['Hotel des Mille Collines', 'Hotel', 'Hotel dining and hospitality in central Kigali.', 'KN 6 Avenue, Kigali', 'hotel-lounge.jpg'],
+  ['The Retreat by Heaven', 'Hotel', 'Boutique hotel with locally inspired dining.', 'Kigali, Rwanda', 'hotel-dining.jpg'],
+  ['Ubumwe Grande Hotel', 'Hotel', 'Hotel dining and accommodation in Kigali.', 'KN 1 Road, Kigali', 'hotel-lounge.jpg']
+].map(([title, listingType, description, location, image], index) => ({
+  id: `audiva-food-${index + 1}`,
+  title,
+  description,
+  category: 'Food',
+  price: 'View opening hours & menu',
+  location,
+  listingType,
+  image: `/images/food/${image}`,
+  imageAlt: `${title} ${listingType.toLowerCase()} in Kigali`,
+  mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${title}, Kigali, Rwanda`)}`,
+  isAudivaDirectory: true
+}));
+
 const translations = {
   en: {
     login: 'Client Login', marketplace: 'Marketplace', admin: 'Admin Dashboard', contact: 'Contact',
@@ -141,7 +168,7 @@ function App() {
     () => cartIds.map((id) => offers.find((offer) => String(offer.id) === String(id))).filter(Boolean),
     [cartIds, offers]
   );
-  const visibleOffers = useMemo(() => [...audivaServiceOffers, ...offers].filter((offer) => {
+  const visibleOffers = useMemo(() => [...audivaFoodOffers, ...audivaServiceOffers, ...offers].filter((offer) => {
     const matchesCategory = category === 'All Categories' || offer.category === category;
     const term = query.toLowerCase();
     const matchesQuery = !term || [offer.title, offer.description, offer.category, offer.location]
@@ -457,12 +484,16 @@ function App() {
               {visibleOffers.map((offer) => (
                 <article className="offer-card" key={offer.id}>
                   <div className="offer-topline"><span className="offer-tag">{offer.category}</span><span className="offer-location">{offer.location}</span></div>
+                  {offer.listingType && <span className="offer-listing-type">{offer.listingType}</span>}
+                  {offer.image && <img className="offer-image" src={offer.image} alt={offer.imageAlt} loading="lazy" decoding="async" />}
                   {offer.image && <img className="offer-image" src={offer.image} alt={offer.imageAlt} loading="lazy" decoding="async" />}
                   <h3>{offer.title}</h3>
                   <p>{offer.description}</p>
                   <div className="offer-bottom">
                     <strong>{offer.price || 'Contact for price'}</strong>
-                    {offer.isAudivaService
+                    {offer.isAudivaDirectory
+                      ? <a className="button button-accent" href={offer.mapUrl} target="_blank" rel="noreferrer">View on map</a>
+                      : offer.isAudivaService
                       ? <a className="button button-accent" href={`mailto:${offer.contact_email}?subject=${encodeURIComponent(`Request: ${offer.title}`)}&body=${encodeURIComponent('Hello AUDIVA, I would like to request more information about this service.')}`}>Request service</a>
                       : <button className="button button-accent" onClick={() => addToCart(offer)}>{text.addToCart}</button>}
                   </div>

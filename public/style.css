@@ -362,6 +362,15 @@ footer {
   gap: 12px;
 }
 
+.offer-listing-type,
+.offer-status + .offer-listing-type {
+  width: fit-content;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
 .offer-image {
   width: 100%;
   aspect-ratio: 16 / 9;

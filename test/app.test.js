@@ -139,6 +139,20 @@ test('marketplace renders approved listings and searches only published offers',
   assert.deepEqual(queries[0].params, ['Kigali', '%Kigali%']);
 });
 
+test('Food category includes curated Kigali restaurants and hotels', async (t) => {
+  const baseUrl = await startTestServer(t, { query: async () => ({ rows: [] }) });
+  const response = await fetch(`${baseUrl}/marketplace?category=Food`);
+  const html = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.match(html, /The Hut/);
+  assert.match(html, /Kigali Serena Hotel/);
+  assert.match(html, /Hotel des Mille Collines/);
+  assert.match(html, /View on map/);
+  assert.match(html, /src="\/images\/food\/restaurant-dining\.jpg"/);
+  assert.match(html, /src="\/images\/food\/hotel-dining\.jpg"/);
+});
+
 test('seller offer submission and admin dashboard require sign-in', async (t) => {
   const baseUrl = await startTestServer(t, { query: async () => ({ rows: [] }) });
 
