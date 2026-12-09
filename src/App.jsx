@@ -486,7 +486,6 @@ function App() {
                   <div className="offer-topline"><span className="offer-tag">{offer.category}</span><span className="offer-location">{offer.location}</span></div>
                   {offer.listingType && <span className="offer-listing-type">{offer.listingType}</span>}
                   {offer.image && <img className="offer-image" src={offer.image} alt={offer.imageAlt} loading="lazy" decoding="async" />}
-                  {offer.image && <img className="offer-image" src={offer.image} alt={offer.imageAlt} loading="lazy" decoding="async" />}
                   <h3>{offer.title}</h3>
                   <p>{offer.description}</p>
                   <div className="offer-bottom">
