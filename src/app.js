@@ -91,7 +91,8 @@ const AUDIVA_ARTS_OFFERS = [
   ['Intore Cultural Village', 'Cultural craft', 'Traditional dance, crafts, and cultural experiences.', 'Kigali, Rwanda', 'artisan-work.jpg'],
   ['Made in Rwanda Gallery', 'Craft gallery', 'Local fashion, decor, art, and Made in Rwanda products.', 'Kigali, Rwanda', 'craft-market.jpg'],
   ['Kigali Creative Arts Studio', 'Creative studio', 'Artist-led classes, exhibitions, and craft sessions.', 'Kigali, Rwanda', 'creative-workshop.jpg'],
-  ['Wood & Weave Rwanda', 'Craft producer', 'Handmade woodwork, woven products, and local decor.', 'Rwanda', 'artisan-work.jpg']
+  ['Wood & Weave Rwanda', 'Craft producer', 'Handmade woodwork, woven products, and local decor.', 'Rwanda', 'artisan-work.jpg'],
+  ['Rwanda Arts & Culture Centre', 'Arts center', 'Community exhibitions, cultural workshops, and creative performances.', 'Kigali, Rwanda', 'art-gallery.jpg']
 ].map(([title, listingType, description, location, image], index) => ({
   id: `audiva-arts-${index + 1}`,
   title,

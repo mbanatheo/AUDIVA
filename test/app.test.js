@@ -165,6 +165,7 @@ test('Arts & crafts and Home include curated Rwanda directories', async (t) => {
   assert.match(artsHtml, /Inema Arts Center/);
   assert.match(artsHtml, /Gahaya Links/);
   assert.match(artsHtml, /Wood &amp; Weave Rwanda|Wood & Weave Rwanda/);
+  assert.match(artsHtml, /Rwanda Arts &amp; Culture Centre|Rwanda Arts & Culture Centre/);
   assert.match(artsHtml, /Rwanda Arts &amp; Crafts|Rwanda Arts & Crafts/);
 
   const homeResponse = await fetch(`${baseUrl}/marketplace?category=Home`);
